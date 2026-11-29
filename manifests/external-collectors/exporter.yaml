@@ -1,0 +1,128 @@
+# TrueNAS / UDM Pro / 5G router exporter (script in exporter.py, wired in via the configMapGenerator in
+# kustomization.yaml). Kustomize suffixes the generated ConfigMap name with a content hash and rewrites the
+# volume reference, so editing exporter.py changes the pod template and the Deployment rolls itself.
+# Dashboards select job="external-collectors", set via the ServiceMonitor's jobLabel.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: external-collectors
+  namespace: monitoring
+  labels:
+    app: external-collectors
+    env: production
+    team: platform
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: external-collectors
+  template:
+    metadata:
+      labels:
+        app: external-collectors
+        env: production
+        team: platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: exporter
+          image: docker.io/library/python:3.13-alpine3.22
+          command: ["python", "/app/exporter.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: TRUENAS_URL
+              value: https://10.0.1.54
+            - name: UDM_HOST
+              value: 10.10.0.1
+            - name: UDM_COMMUNITY
+              value: public
+            - name: ZTE_URL
+              value: http://192.168.0.1
+            - name: TRUENAS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: external-collectors
+                  key: TRUENAS_USER
+            - name: TRUENAS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: external-collectors
+                  key: TRUENAS_PASSWORD
+          ports:
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: external-collectors-script
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-collectors
+  namespace: monitoring
+  labels:
+    app: external-collectors
+    collector-job: external-collectors
+spec:
+  selector:
+    app: external-collectors
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: external-collectors
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobLabel: collector-job
+  selector:
+    matchLabels:
+      app: external-collectors
+  endpoints:
+    - port: metrics
+      interval: 30s
+      scrapeTimeout: 25s

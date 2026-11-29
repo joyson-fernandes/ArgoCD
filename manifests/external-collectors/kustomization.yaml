@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - external-collectors-sealedsecret.yaml
+  - exporter.yaml
+  - blackbox.yaml
+# Content-hashed ConfigMap names: a change to either file rolls the Deployment that mounts it.
+configMapGenerator:
+  - name: external-collectors-script
+    files:
+      - exporter.py
+    options:
+      labels:
+        app: external-collectors
+  - name: blackbox-exporter-config
+    files:
+      - blackbox.yml
+    options:
+      labels:
+        app: blackbox-exporter
