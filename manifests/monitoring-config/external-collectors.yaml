@@ -154,6 +154,7 @@ data:
                     if key.startswith("cpu") and key != "cpu":
                         m.add("truenas_cpu_temperature_celsius", val, help_="CPU core temperature", core=key[3:])
             elif name == "memory" and "available" in last:
+                m.add("truenas_memory_available_bytes", last["available"], help_="Available memory in bytes")
                 m.add("truenas_memory_available_percent", last["available"] * 100.0 / info["physmem"],
                       help_="Available memory as a percentage of physical memory")
             elif name == "interface":
