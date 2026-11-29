@@ -46,8 +46,9 @@ prometheus:
   prometheusSpec:
     retention: 15d
 
-    # Off-cluster node_exporters. These were documented but missing from the live config
-    # (Prometheus rebuilt without them), so the macOS / TrueNAS / UDM dashboards showed no data.
+    # Off-cluster Mac node_exporter (documented but missing from the live config after the rebuild).
+    # TrueNAS / UDM Pro / 5G router metrics come from the in-cluster external-collectors
+    # Deployment (manifests/monitoring-config/external-collectors.yaml) via a ServiceMonitor.
     additionalScrapeConfigs:
       - job_name: mac-studio
         static_configs:
@@ -59,9 +60,6 @@ prometheus:
         relabel_configs:
           - target_label: job
             replacement: node-exporter
-      - job_name: external-collectors
-        static_configs:
-          - targets: ["10.0.1.40:9100"]
 
     storageSpec:
       volumeClaimTemplate:
