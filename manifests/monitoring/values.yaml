@@ -46,6 +46,23 @@ prometheus:
   prometheusSpec:
     retention: 15d
 
+    # Off-cluster node_exporters. These were documented but missing from the live config
+    # (Prometheus rebuilt without them), so the macOS / TrueNAS / UDM dashboards showed no data.
+    additionalScrapeConfigs:
+      - job_name: mac-studio
+        static_configs:
+          - targets: ["10.0.1.120:9100"]
+      # The stock "Node Exporter / MacOS" dashboard only queries job="node-exporter".
+      - job_name: node-exporter-macos
+        static_configs:
+          - targets: ["10.0.1.120:9100"]
+        relabel_configs:
+          - target_label: job
+            replacement: node-exporter
+      - job_name: external-collectors
+        static_configs:
+          - targets: ["10.0.1.40:9100"]
+
     storageSpec:
       volumeClaimTemplate:
         spec:
