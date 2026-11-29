@@ -4,6 +4,12 @@ grafana:
   admin:
     existingSecret: kube-prometheus-stack-grafana
 
+  # Grafana 13 background-installs "updates" for bundled plugins at startup. The
+  # root FS is read-only, so the install fails and unloads prometheus/loki/tempo
+  # -> every dashboard shows "No data". Disable the preinstall.
+  env:
+    GF_PLUGINS_PREINSTALL_DISABLED: "true"
+
   service:
     type: LoadBalancer
     port: 3000
