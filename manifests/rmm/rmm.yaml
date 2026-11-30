@@ -911,6 +911,18 @@ spec:
 
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: enroll-rate-limit
+  namespace: rmm
+spec:
+  rateLimit:
+    average: 5
+    period: 1s
+    burst: 20
+
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: rmm
@@ -919,6 +931,17 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # Enrolment is open to anyone who can reach it (the install link is the only credential), so it gets its own
+    # per-source-IP limit. Traefik counts per replica, so with several replicas the real ceiling is a multiple of this.
+    - kind: Rule
+      match: Host(`rmm.joysontech.com`) && Path(`/v1/enroll`)
+      priority: 100
+      middlewares:
+        - name: internal-only
+        - name: enroll-rate-limit
+      services:
+        - name: rmm-http
+          port: 80
     - kind: Rule
       match: Host(`rmm.joysontech.com`)
       middlewares:
