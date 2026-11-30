@@ -64,6 +64,10 @@ spec:
                   - dockerd
                   - --host=unix:///var/run/docker.sock
                   - --group=$(DOCKER_GROUP_GID)
+                  # Docker Hub pulls go through the in-cluster cache first (manifests/registry-mirror); a miss or an
+                  # outage of the cache falls back to Docker Hub itself.
+                  - --registry-mirror=http://registry-mirror.registry-mirror.svc.cluster.local:5000
+                  - --insecure-registry=registry-mirror.registry-mirror.svc.cluster.local:5000
                 env:
                   - name: DOCKER_GROUP_GID
                     value: "123"
