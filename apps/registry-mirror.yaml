@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: registry-mirror
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    # Before the CI runners that point their Docker daemons at it.
+    argocd.argoproj.io/sync-wave: "-45"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+    targetRevision: main
+    path: manifests/registry-mirror
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: registry-mirror
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
