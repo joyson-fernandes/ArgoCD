@@ -23,12 +23,12 @@ spec:
           namespace: arc-systems
           name: arc-controller-gha-rs-controller
         runnerScaleSetName: rmm-k8s
-        # Three runners kept warm and up to nine at once: one CI run starts about a dozen jobs, and with three runners they
+        # Two runners kept warm and up to five at once (was nine on 2026-12-01: that load, with the CI VMs sharing the R640 with the control-plane VMs m02/m03, coincided with an etcd stall and a 7 minute API outage at 12:04 UTC; raise again only after CPU shares/reservations protect the control plane): one CI run starts about a dozen jobs, and with three runners they
         # queued for over an hour although w02 and w03 sat at 8 to 13 percent CPU. Runners may use w02 and w03 only (never
         # w01, which hosts the RMM database primary, and never the control-plane nodes). Both have 8 vCPU and 32 GB since
         # 2026-12-01; nine runners ask for about 9 CPU and 27 GB in total, which fits beside the other workloads.
-        minRunners: 3
-        maxRunners: 9
+        minRunners: 2
+        maxRunners: 5
         # Docker-in-docker, written out in full (the chart's containerMode shortcut cannot be
         # customised): the Go tests start Postgres in Docker and the image build needs a daemon.
         # A node-local build cache (Go, npm) is shared by the runner pods on a node, so repeat
@@ -86,7 +86,7 @@ spec:
                     cpu: 250m
                     memory: 256Mi
                   limits:
-                    cpu: "4"
+                    cpu: "2"
                     memory: 4Gi
                 volumeMounts:
                   - name: work
@@ -119,7 +119,7 @@ spec:
                     cpu: "1"
                     memory: 3Gi
                   limits:
-                    cpu: "4"
+                    cpu: "2"
                     memory: 6Gi
                 volumeMounts:
                   - name: work
