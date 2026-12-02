@@ -1,0 +1,76 @@
+# Who may call the runners, and where the runners may go (spec section 17.4). Cilium policies: egress is by host
+# name. A pod selected by a policy with an egress section may reach only what that section lists.
+#
+# Both runners also resolve with ndots 1 (see the Deployments): the policy refuses the cluster's search-domain names.
+# No bucket is reachable by pattern: a runner can't be used to copy data to a bucket of someone else's.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: rmm-pipeline-runner-aws, namespace: rmm}
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: aws}
+  ingress:
+    # Only server copies may call a runner.
+    - fromEndpoints:
+        - matchLabels: {app: rmm, component: server}
+      toPorts: [{ports: [{port: "8098", protocol: TCP}]}]
+  egress:
+    # DNS, through the cluster's resolver only, and only for the names allowed below.
+    - toEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": kube-system, k8s-app: kube-dns}
+      toPorts:
+        - ports: [{port: "53", protocol: UDP}, {port: "53", protocol: TCP}]
+          rules:
+            dns:
+              - {matchPattern: "*.eu-west-2.amazonaws.com"}
+              - {matchName: rmm-tofu-state-061051257340.s3.eu-west-2.amazonaws.com}
+              - {matchName: rmm-dr-061051257340.s3.eu-west-2.amazonaws.com}
+              - {matchName: iam.amazonaws.com}
+              - {matchName: sts.amazonaws.com}
+              - {matchName: route53.amazonaws.com}
+    # AWS service endpoints in the region, and the three global ones the recovery site's code uses. Nothing else:
+    # no registry, no repository host, no metadata address.
+    - toFQDNs:
+        - {matchPattern: "*.eu-west-2.amazonaws.com"}
+        - {matchName: rmm-tofu-state-061051257340.s3.eu-west-2.amazonaws.com}
+        - {matchName: rmm-dr-061051257340.s3.eu-west-2.amazonaws.com}
+        - {matchName: iam.amazonaws.com}
+        - {matchName: sts.amazonaws.com}
+        - {matchName: route53.amazonaws.com}
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: rmm-pipeline-runner-vsphere, namespace: rmm}
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: vsphere}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app: rmm, component: server}
+      toPorts: [{ports: [{port: "8098", protocol: TCP}]}]
+  egress:
+    - toEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": kube-system, k8s-app: kube-dns}
+      toPorts:
+        - ports: [{port: "53", protocol: UDP}, {port: "53", protocol: TCP}]
+          rules:
+            dns:
+              - {matchName: rmm-tofu-state-061051257340.s3.eu-west-2.amazonaws.com}
+              - {matchName: sts.eu-west-2.amazonaws.com}
+              - {matchName: joy-vc.joysontech.com}
+              - {matchName: dell-esxi01.joysontech.com}
+              - {matchName: dell-esxi02.joysontech.com}
+    # The saved state: the state bucket's endpoint and the sign-in endpoint. No other AWS service.
+    - toFQDNs:
+        - {matchName: rmm-tofu-state-061051257340.s3.eu-west-2.amazonaws.com}
+        - {matchName: sts.eu-west-2.amazonaws.com}
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]
+    # The vCenter and the ESXi hosts, on 443.
+    - toCIDR: ["10.0.3.11/32", "10.0.3.10/32", "10.0.3.16/32"] # vCenter, DELL-ESXI01, DELL-ESXI02 (R640)
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]
+    # The new servers: SSH to set them up, and the Kubernetes API to check them.
+    # OPEN ITEM: the subnet the rebuilt cluster's servers will use is not decided yet. This documentation range (RFC 5737)
+    # reaches nothing, so SSH and the Kubernetes API of new servers stay blocked until the owner names the subnet.
+    - toCIDR: ["198.51.100.0/24"]
+      toPorts: [{ports: [{port: "22", protocol: TCP}, {port: "6443", protocol: TCP}]}]

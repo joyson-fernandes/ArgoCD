@@ -1,0 +1,209 @@
+# rmm-pipeline-runner: the Infra as Code pipeline runners (spec 17.4, deploy/pipeline-runner in the RMM repo). Two pods
+# from one image so AWS and vSphere credentials never share a process or network path. Isolation is checked by the
+# runner at start; the network policy is in pipeline-runner-network-policies.yaml. CI bumps both image tags.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: rmm-pipeline-runner-selfsigned, namespace: rmm}
+spec: {selfSigned: {}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: rmm-pipeline-runner-ca, namespace: rmm}
+spec:
+  isCA: true
+  commonName: rmm-pipeline-runner-ca
+  secretName: rmm-pipeline-runner-ca
+  duration: 87600h
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: rmm-pipeline-runner-selfsigned, kind: Issuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: rmm-pipeline-runner-ca, namespace: rmm}
+spec: {ca: {secretName: rmm-pipeline-runner-ca}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: rmm-pipeline-runner-aws, namespace: rmm}
+spec:
+  secretName: rmm-pipeline-runner-aws-tls
+  duration: 2160h
+  renewBefore: 720h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  usages: [server auth]
+  dnsNames: [rmm-pipeline-runner-aws.rmm.svc, rmm-pipeline-runner-aws.rmm.svc.cluster.local]
+  issuerRef: {name: rmm-pipeline-runner-ca, kind: Issuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: rmm-pipeline-runner-vsphere, namespace: rmm}
+spec:
+  secretName: rmm-pipeline-runner-vsphere-tls
+  duration: 2160h
+  renewBefore: 720h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  usages: [server auth]
+  dnsNames: [rmm-pipeline-runner-vsphere.rmm.svc, rmm-pipeline-runner-vsphere.rmm.svc.cluster.local]
+  issuerRef: {name: rmm-pipeline-runner-ca, kind: Issuer}
+---
+# rmm-pipeline-runner for AWS stages (spec section 17.4). One replica: the runner keeps a stage in memory while it
+# runs, and only one changing stage runs at a time.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rmm-pipeline-runner-aws
+  namespace: rmm
+  labels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: aws, app: rmm-pipeline-runner, team: platform, env: production}
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # never two runners for one family: a second one would not know the first one's stages
+  selector:
+    matchLabels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: aws}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: aws, app: rmm-pipeline-runner, team: platform, env: production}
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      # The cluster's resolver adds search domains (ndots 5); the egress policy refuses those names and the resolver
+      # then gives up. ndots 1 asks for the real name first.
+      dnsConfig:
+        options:
+          - {name: ndots, value: "1"}
+      automountServiceAccountToken: false # the runner checks for the token at start and refuses to run with one
+      enableServiceLinks: false
+      # Longer than the longest apply (60 minutes) plus the runner's own drain (RMM_PIPELINE_RUNNER_DRAIN, 65m): on a
+      # rollout the runner interrupts an apply once and waits for it to save its state.
+      terminationGracePeriodSeconds: 4200
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runner
+          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:fa9408b
+          args: []
+          env:
+            - {name: RMM_PIPELINE_RUNNER_FAMILY, value: aws}
+            - {name: RMM_PIPELINE_RUNNER_ADDR, value: ":8098"}
+            - {name: RMM_PIPELINE_RUNNER_TLS_CERT_FILE, value: /tls/tls.crt}
+            - {name: RMM_PIPELINE_RUNNER_TLS_KEY_FILE, value: /tls/tls.key}
+            - name: RMM_PIPELINE_RUNNER_TOKEN # at least 32 characters; the same value the server has
+              valueFrom: {secretKeyRef: {name: rmm-pipeline-runner-token, key: token}}
+          ports: [{name: https, containerPort: 8098}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 3Gi} # includes the memory-backed scratch volume
+          volumeMounts:
+            - {name: scratch, mountPath: /scratch}
+            - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+        # Memory-backed: an SSH key or a saved plan written here never reaches a disk, and is gone with the pod. The
+        # runner checks this is tmpfs at start. Each stage gets its own folder in it, removed when the stage ends.
+        - name: scratch
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}
+        - name: tls
+          secret: {secretName: rmm-pipeline-runner-aws-tls, defaultMode: 0440}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rmm-pipeline-runner-aws
+  namespace: rmm
+spec:
+  selector: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: aws}
+  ports: [{name: https, port: 8098, targetPort: https}]
+---
+# rmm-pipeline-runner for VMware stages (spec section 17.4). One replica: the runner keeps a stage in memory while it
+# runs, and only one changing stage runs at a time.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rmm-pipeline-runner-vsphere
+  namespace: rmm
+  labels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: vsphere, app: rmm-pipeline-runner, team: platform, env: production}
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # never two runners for one family: a second one would not know the first one's stages
+  selector:
+    matchLabels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: vsphere}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: vsphere, app: rmm-pipeline-runner, team: platform, env: production}
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      # The cluster's resolver adds search domains (ndots 5); the egress policy refuses those names and the resolver
+      # then gives up. ndots 1 asks for the real name first.
+      dnsConfig:
+        options:
+          - {name: ndots, value: "1"}
+      automountServiceAccountToken: false # the runner checks for the token at start and refuses to run with one
+      enableServiceLinks: false
+      # Longer than the longest apply (60 minutes) plus the runner's own drain (RMM_PIPELINE_RUNNER_DRAIN, 65m): on a
+      # rollout the runner interrupts an apply once and waits for it to save its state.
+      terminationGracePeriodSeconds: 4200
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runner
+          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:fa9408b
+          args: []
+          env:
+            - {name: RMM_PIPELINE_RUNNER_FAMILY, value: vsphere}
+            - {name: RMM_PIPELINE_RUNNER_ADDR, value: ":8098"}
+            - {name: RMM_PIPELINE_RUNNER_TLS_CERT_FILE, value: /tls/tls.crt}
+            - {name: RMM_PIPELINE_RUNNER_TLS_KEY_FILE, value: /tls/tls.key}
+            - name: RMM_PIPELINE_RUNNER_TOKEN # at least 32 characters; the same value the server has
+              valueFrom: {secretKeyRef: {name: rmm-pipeline-runner-token, key: token}}
+          ports: [{name: https, containerPort: 8098}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 3Gi} # includes the memory-backed scratch volume
+          volumeMounts:
+            - {name: scratch, mountPath: /scratch}
+            - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+        # Memory-backed: an SSH key or a saved plan written here never reaches a disk, and is gone with the pod. The
+        # runner checks this is tmpfs at start. Each stage gets its own folder in it, removed when the stage ends.
+        - name: scratch
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}
+        - name: tls
+          secret: {secretName: rmm-pipeline-runner-vsphere-tls, defaultMode: 0440}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rmm-pipeline-runner-vsphere
+  namespace: rmm
+spec:
+  selector: {app.kubernetes.io/name: rmm-pipeline-runner, app.kubernetes.io/component: vsphere}
+  ports: [{name: https, port: 8098, targetPort: https}]

@@ -385,6 +385,25 @@ spec:
             # after the Cloud merge; older images ignore it.
             - name: RMM_TEMPLATE_CHECK_URL
               value: "http://rmm-cloud-checks.rmm.svc.cluster.local:8099"
+            # --- Infra as Code pipeline runners (deploy/pipeline-runner). Pipelines stay off until
+            # RMM_PIPELINE_RUNNER_HARDENED=true, which the operator sets once the runner network policy is verified. ---
+            - name: RMM_PIPELINE_RUNNER_AWS_URL
+              value: "https://rmm-pipeline-runner-aws.rmm.svc:8098"
+            - name: RMM_PIPELINE_RUNNER_VSPHERE_URL
+              value: "https://rmm-pipeline-runner-vsphere.rmm.svc:8098"
+            - name: RMM_PIPELINE_RUNNER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: rmm-pipeline-runner-token
+                  key: token
+            - name: RMM_PIPELINE_RUNNER_CA_FILE
+              value: /etc/rmm/pipeline-ca/ca.crt
+            - name: RMM_PIPELINE_TENANT_ID
+              value: "aa914f3a-1ac8-48a5-b108-62249fe0064c"
+            - name: RMM_PIPELINE_STATE_BUCKET
+              value: "rmm-tofu-state-061051257340"
+            - name: RMM_PIPELINE_STATE_REGION
+              value: "eu-west-2"
             # --- AI agents (all three of URL, token and API address, or the feature stays off) ---
             - name: RMM_AGENT_RUNNER_URL
               value: "http://rmm-agent-runner.rmm.svc.cluster.local:8098"
@@ -452,6 +471,9 @@ spec:
             - name: nats-keys
               mountPath: /etc/rmm/nats
               readOnly: true
+            - name: pipeline-ca
+              mountPath: /etc/rmm/pipeline-ca
+              readOnly: true
             - name: tmp
               mountPath: /tmp
         # guacd (Apache Guacamole, Apache-2.0) speaks RDP for the Remote tab. It
@@ -484,6 +506,14 @@ spec:
               cpu: "1"
               memory: 512Mi
       volumes:
+        # Only the public certificate of the pipeline runners' private authority (never its key).
+        - name: pipeline-ca
+          secret:
+            secretName: rmm-pipeline-runner-ca
+            optional: true
+            items:
+              - key: ca.crt
+                path: ca.crt
         # The RMM CA (same Secret the cert-manager Issuer uses), as ca.crt/ca.key.
         - name: ca
           secret:
