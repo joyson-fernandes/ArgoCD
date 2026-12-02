@@ -398,6 +398,10 @@ spec:
                   key: token
             - name: RMM_PIPELINE_RUNNER_CA_FILE
               value: /etc/rmm/pipeline-ca/ca.crt
+            # The operator's statement that the runners run with deploy/pipeline-runner's isolation and the network policy in
+            # pipeline-runner-network-policies.yaml (verified 2026-12-02: allowed hosts reachable, everything else refused).
+            - name: RMM_PIPELINE_RUNNER_HARDENED
+              value: "true"
             - name: RMM_PIPELINE_TENANT_ID
               value: "aa914f3a-1ac8-48a5-b108-62249fe0064c"
             - name: RMM_PIPELINE_STATE_BUCKET
