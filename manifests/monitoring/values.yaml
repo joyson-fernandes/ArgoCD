@@ -9,6 +9,10 @@ grafana:
   # -> every dashboard shows "No data". Disable the preinstall.
   env:
     GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    # Signage displays (kiosks) cannot sign in, so they view the playlist anonymously. Read-only Viewer, and the route is
+    # limited to 10.0.0.0/8 by the internal-only middleware, so it is not open to the internet.
+    GF_AUTH_ANONYMOUS_ENABLED: "true"
+    GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
 
   service:
     type: LoadBalancer
