@@ -1,0 +1,151 @@
+# Outpost (LinkedIn publishing app). Image is built from
+# joyson-fernandes/outpost and published to GHCR.
+#
+# The database login comes from the CNPG-generated outpost-db-app secret.
+# App credentials live in the optional outpost-secrets secret: add them as
+# outpost-secrets-sealedsecret.yaml in this directory, with
+# LINKEDIN_CLIENT_SECRET and OPENROUTER_API_KEY. Without them the site runs
+# but sign-in, publishing and AI drafting return 503.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: outpost
+  labels:
+    app: outpost
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: outpost-db
+  namespace: outpost
+  labels: {app: outpost, team: platform, env: production}
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:16-standard-trixie
+  bootstrap:
+    initdb:
+      database: outpost
+      owner: outpost
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector
+        - CREATE EXTENSION IF NOT EXISTS citext
+        - CREATE EXTENSION IF NOT EXISTS pgcrypto
+  storage:
+    storageClass: local-path
+    size: 5Gi
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 512Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outpost
+  namespace: outpost
+  labels: {app: outpost, team: platform, env: production}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: outpost}
+  template:
+    metadata:
+      labels: {app: outpost, team: platform, env: production}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: ghcr.io/joyson-fernandes/outpost-api:0.1.0-20261204-eca316d
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          ports:
+            - {name: http, containerPort: 8090}
+          env:
+            - {name: HTTP_ADDR, value: ":8090"}
+            - {name: LINKEDIN_CLIENT_ID, value: "78szubr0z54g5o"}
+            - {name: LINKEDIN_REDIRECT_URL, value: "https://outpost.joysontech.com/api/auth/linkedin/callback"}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: outpost-db-app, key: uri}
+          envFrom:
+            - secretRef: {name: outpost-secrets, optional: true}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: outpost
+  namespace: outpost
+  labels: {app: outpost}
+spec:
+  selector: {app: outpost}
+  ports:
+    - {name: http, port: 8090, targetPort: http}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: outpost-joysontech-com
+  namespace: outpost
+spec:
+  secretName: outpost-joysontech-com-tls
+  issuerRef:
+    name: letsencrypt-dns01-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+    - outpost.joysontech.com
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: outpost
+  namespace: outpost
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`outpost.joysontech.com`)
+      services:
+        - {name: outpost, port: 8090}
+  tls:
+    secretName: outpost-joysontech-com-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: outpost
+spec:
+  redirectScheme: {scheme: https, permanent: true}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: outpost-redirect
+  namespace: outpost
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`outpost.joysontech.com`)
+      middlewares:
+        - name: redirect-https
+      services:
+        - {name: outpost, port: 8090}
