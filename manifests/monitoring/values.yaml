@@ -49,6 +49,8 @@ prometheus:
 
   prometheusSpec:
     retention: 15d
+    # Stops the local-path volume filling the node: the oldest blocks are dropped once this is reached.
+    retentionSize: 25GB
 
     # Off-cluster Mac node_exporter (documented but missing from the live config after the rebuild).
     # TrueNAS / UDM Pro / 5G router metrics come from the in-cluster external-collectors
