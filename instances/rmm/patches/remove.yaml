@@ -34,3 +34,11 @@ $patch: delete
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: rmm-cloud-checks, namespace: rmm}
+---
+# The namespace is the install's, not Argo CD's: the install creates it and labels it with its run, so a later
+# attempt and the clean-up know it. If the rmm Application owned it, Argo CD would remove that label and deleting
+# the Application would delete the namespace with every volume in it.
+$patch: delete
+apiVersion: v1
+kind: Namespace
+metadata: {name: rmm}

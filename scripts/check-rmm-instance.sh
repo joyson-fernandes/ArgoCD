@@ -49,7 +49,7 @@ for n in 1 3; do
   r="$TMP/render-$n.yaml"
   # Leaks.
   if grep -niE "$DENY" "$r" >"$TMP/leaks"; then fail "copies-$n: production's settings reach an instance:"; sed 's/^/    /' "$TMP/leaks" >&2; fi
-  bad_kinds="$(yq -N '.kind' "$r" | grep -xE 'Secret|SealedSecret|CiliumNetworkPolicy|CiliumClusterwideNetworkPolicy|PodMonitor|ServiceMonitor|PrometheusRule|CronJob|PersistentVolumeClaim' | sort -u | tr '\n' ' ' || true)"
+  bad_kinds="$(yq -N '.kind' "$r" | grep -xE 'Namespace|Secret|SealedSecret|CiliumNetworkPolicy|CiliumClusterwideNetworkPolicy|PodMonitor|ServiceMonitor|PrometheusRule|CronJob|PersistentVolumeClaim' | sort -u | tr '\n' ' ' || true)"
   [ -z "$bad_kinds" ] || fail "copies-$n: kinds an instance must not have: $bad_kinds"
   [ "$(yq -N 'select(.kind == "ConfigMap" and .metadata.name == "rmm-instance") | .metadata.name' "$r")" = "" ] || fail "copies-$n: the settings ConfigMap must not be deployed"
   # The server's settings.

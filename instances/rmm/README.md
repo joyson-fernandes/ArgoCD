@@ -67,6 +67,8 @@ Secret, a name other than the instance's or a server setting it does not know.
 
 - `rmm-migrate` is a Sync hook in wave -1 after the database (wave -2), not a PreSync hook: on a new cluster a
   PreSync hook would run before the database exists.
+- The namespace `rmm` is not in the template: the install creates it and labels it with its run, so a later attempt
+  and the clean-up know it, and deleting the Application never deletes the namespace.
 - Internal-only routes allow every private range (RFC 1918), not only production's network.
 - `RMM_TRUSTED_PROXIES` stays production's pod range (`10.244.0.0/16`); on a cluster with another pod range, client
   addresses in the audit log are Traefik's until it is changed.
