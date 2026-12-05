@@ -31,6 +31,7 @@ patches:
   - path: patches/rmm-db.yaml
   - path: patches/rmm-migrate.yaml
   - path: patches/ingress.yaml
+  - path: patches/labels.yaml
 
 # The install sets the two names in the ConfigMap rmm-instance (an Argo CD patch on the rmm Application); from there
 # they reach every place below. With no names set, the instance answers to *.instance.invalid, which never resolves.

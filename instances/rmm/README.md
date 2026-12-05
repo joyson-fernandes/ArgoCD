@@ -27,6 +27,17 @@ The install Job runs in the target cluster at one pinned commit of this reposito
 The console answers on the host name given to the pipeline (`rmm.example.com`); agents connect to the same name with
 `-agents` added to its first label (`rmm-agents.example.com`). DNS is not changed by the install.
 
+Before it changes anything, the install checks:
+- the commit is on this repository's `main` (within its last 500 commits);
+- the cluster has none of Argo CD, cert-manager, CloudNativePG, Sealed Secrets or Traefik already (k3s installs
+  Traefik by default: start k3s with `--disable traefik`);
+- the template, rendered as Argo CD will, holds only the objects, settings and names of a second installation. It
+  does the same checks as the preview and refuses a commit that would be blocked.
+
+**Removing an instance.** The clean-up deletes the Applications. The database's volumes belong to its
+CloudNativePG `Cluster` (owner references), so they go with it even when the namespace and other volumes are kept.
+Copy anything you need out of the database first.
+
 ## What an instance has
 
 The console and API (one or three copies), PostgreSQL (CloudNativePG, one instance or three), PgBouncer, NATS with

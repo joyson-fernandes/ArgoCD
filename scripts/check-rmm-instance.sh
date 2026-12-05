@@ -48,6 +48,7 @@ for n in 1 3; do
   fi
   r="$TMP/render-$n.yaml"
   # Leaks.
+  if grep -nE '^ *env: production$' "$r" >"$TMP/envs"; then fail "copies-$n: objects labelled as production:"; sed 's/^/    /' "$TMP/envs" >&2; fi
   if grep -niE "$DENY" "$r" >"$TMP/leaks"; then fail "copies-$n: production's settings reach an instance:"; sed 's/^/    /' "$TMP/leaks" >&2; fi
   bad_kinds="$(yq -N '.kind' "$r" | grep -xE 'Namespace|Secret|SealedSecret|CiliumNetworkPolicy|CiliumClusterwideNetworkPolicy|PodMonitor|ServiceMonitor|PrometheusRule|CronJob|PersistentVolumeClaim' | sort -u | tr '\n' ' ' || true)"
   [ -z "$bad_kinds" ] || fail "copies-$n: kinds an instance must not have: $bad_kinds"

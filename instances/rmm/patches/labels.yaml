@@ -1,0 +1,17 @@
+# Custom resources' pod labels: kustomize's labels do not reach them, so production's
+# env label is set to the instance's here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata: {name: rmm-db-pooler-rw, namespace: rmm}
+spec:
+  template:
+    metadata:
+      labels: {env: instance}
+---
+# The database's pods and volumes take their labels from inheritedMetadata.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: rmm-db, namespace: rmm}
+spec:
+  inheritedMetadata:
+    labels: {env: instance}
