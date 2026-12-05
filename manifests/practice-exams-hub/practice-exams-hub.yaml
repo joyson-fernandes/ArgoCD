@@ -24,7 +24,7 @@ spec:
         app: practice-exams-hub
       annotations:
         # The nginx config is mounted by subPath, so change this when it changes.
-        config-revision: "owner-cards-1"
+        config-revision: "owner-cards-2"
     spec:
       containers:
         - name: nginx
