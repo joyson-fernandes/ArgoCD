@@ -485,6 +485,28 @@ data:
         </div>
         </div>
 
+            <!-- Added to the grid only for the account that owns these exams. -->
+            <template id="owner-cards">
+                <a class="card" data-vendor="aws" data-track="certification" data-type="quiz" data-status="live" href="https://quiz.practiceexams.joysontech.com/aip-c01">
+                  <div class="card-badge-wrap"><span class="card-badge-big placeholder">AIP</span></div>
+                  <span class="type-badge">Multiple choice</span>
+                  <div class="card-acronym">AIP-C01</div>
+                  <div class="card-name">AWS Certified Generative AI Developer – Professional</div>
+                  <p class="card-desc">146 questions by range, domain or topic, with practice and exam modes.</p>
+                  <div class="card-meta"><span><b>146</b> Q</span><span><b>180</b> min</span><span><b>75%</b> pass</span></div>
+                  <div class="card-cta">Start Quiz <span class="arrow">→</span></div>
+                </a>
+                <a class="card" data-vendor="aws" data-track="certification" data-type="quiz" data-status="live" href="https://quiz.practiceexams.joysontech.com/scs-c03">
+                  <div class="card-badge-wrap"><span class="card-badge-big placeholder">SCS</span></div>
+                  <span class="type-badge">Multiple choice</span>
+                  <div class="card-acronym">SCS-C03</div>
+                  <div class="card-name">AWS Certified Security – Specialty</div>
+                  <p class="card-desc">219 questions by range, domain or topic, with practice and exam modes.</p>
+                  <div class="card-meta"><span><b>219</b> Q</span><span><b>170</b> min</span><span><b>75%</b> pass</span></div>
+                  <div class="card-cta">Start Quiz <span class="arrow">→</span></div>
+                </a>
+            </template>
+
         <footer>
           <span>EACH EXAM RUNS AS ITS OWN INDEPENDENTLY SCALED ENVIRONMENT</span>
           <span>BUILT BY JOYSON FERNANDES</span>
@@ -529,6 +551,13 @@ data:
 
         var checkboxes = document.querySelectorAll('input[data-filter]');
         var cards = document.querySelectorAll('#grid > [data-vendor]');
+        // The template is only used once the server says this account owns those exams.
+        function showOwnerCards() {
+          document.getElementById('grid').appendChild(document.getElementById('owner-cards').content.cloneNode(true));
+          cards = document.querySelectorAll('#grid > [data-vendor]');
+          countProviders();
+          route();
+        }
         var VENDORS = {
           'linux-foundation': {
             id: 'lf',
@@ -606,12 +635,15 @@ data:
           applyFilters();
           window.scrollTo(0, 0);
         }
-        Object.keys(VENDORS).forEach(function(k) {
-          var v = VENDORS[k];
-          var el = document.querySelector('[data-provider-count="' + v.id + '"]');
-          var n = cardsFor(v).length;
-          el.textContent = n + (n === 1 ? ' exam' : ' exams');
-        });
+        function countProviders() {
+          Object.keys(VENDORS).forEach(function(k) {
+            var v = VENDORS[k];
+            var el = document.querySelector('[data-provider-count="' + v.id + '"]');
+            var n = cardsFor(v).length;
+            el.textContent = n + (n === 1 ? ' exam' : ' exams');
+          });
+        }
+        countProviders();
         checkboxes.forEach(function(cb) { cb.addEventListener('change', applyFilters); });
         document.getElementById('reset-filters').addEventListener('click', function() {
           checkboxes.forEach(function(cb) { cb.checked = true; });
@@ -619,6 +651,9 @@ data:
         });
         window.addEventListener('hashchange', route);
         route();
+        fetch('/api/owner').then(function(r) { return r.json(); }).then(function(who) {
+          if (who.owner) showOwnerCards();
+        }).catch(function() {});
       </script>
     </body>
     </html>

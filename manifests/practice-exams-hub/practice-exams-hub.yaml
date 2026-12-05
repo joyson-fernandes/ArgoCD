@@ -22,6 +22,9 @@ spec:
     metadata:
       labels:
         app: practice-exams-hub
+      annotations:
+        # The nginx config is mounted by subPath, so change this when it changes.
+        config-revision: "owner-cards-1"
     spec:
       containers:
         - name: nginx
@@ -59,6 +62,13 @@ metadata:
   namespace: practice-exams-hub
 data:
   default.conf: |
+    # Accounts that also see the owner-only exam cards. The quiz app enforces
+    # access itself (EXAM_OWNER_EMAILS); this only decides what the hub lists.
+    map $http_x_auth_request_email $hub_owner {
+      default false;
+      "jf@joysontech.com" true;
+    }
+
     server {
       listen 80;
       server_name localhost;
@@ -67,6 +77,12 @@ data:
       # the hub page can show who's logged in without a cross-origin
       # fetch. Traefik's forwardAuth already put X-Auth-Request-Email on
       # this request; proxy_pass forwards it to the upstream unchanged.
+      location = /api/owner {
+        default_type application/json;
+        add_header Cache-Control no-store;
+        return 200 '{"owner":$hub_owner}';
+      }
+
       location = /api/whoami {
         proxy_pass http://practiceexams-access.practiceexams-access.svc.cluster.local/api/whoami;
         proxy_set_header Host $host;
