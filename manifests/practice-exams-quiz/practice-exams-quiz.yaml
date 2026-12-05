@@ -37,6 +37,9 @@ spec:
                 secretKeyRef:
                   name: practice-exams-quiz-db
                   key: DATABASE_URL
+            # Accounts that may open the AIP-C01 and SCS-C03 exams.
+            - name: EXAM_OWNER_EMAILS
+              value: jf@joysontech.com
           ports:
             - containerPort: 3000
               name: http
