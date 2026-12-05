@@ -1,0 +1,43 @@
+# The instance's own names. Never deployed (local-config): kustomize reads it and copies the names into the routes,
+# the certificates and the server's settings (replacements in kustomization.yaml). The install Job sets both values
+# from the pipeline's hostname, checked there; the agents' name is the console's first label plus "-agents".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rmm-instance
+  namespace: rmm
+  annotations:
+    config.kubernetes.io/local-config: "true"
+data:
+  host: rmm.instance.invalid
+  agents_host: rmm-agents.instance.invalid
+
+---
+# The console's certificate, from the instance's own certificate authority (the Issuer rmm-ca, whose key the install
+# made in this cluster). Browsers and agents do not trust that authority on their own: see README.md, "Console
+# certificate", for giving the console a publicly trusted certificate instead.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rmm-console
+  namespace: rmm
+  labels:
+    app: rmm
+    team: platform
+spec:
+  secretName: rmm-console-tls
+  issuerRef:
+    name: rmm-ca
+    kind: Issuer
+  commonName: rmm.instance.invalid
+  dnsNames:
+    - rmm.instance.invalid
+  duration: 2160h      # 90 days
+  renewBefore: 720h    # 30 days
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature

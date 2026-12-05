@@ -1,0 +1,51 @@
+# The server's settings in an instance. Kept from production: cluster mode, messaging, database, remote shell, RDP,
+# the IaC runner and AI agents (their keys and tokens are made in the target cluster by the install). Taken out:
+# outgoing mail, the platform's cloud sign-in, Cloud tab checks and the Infra as Code pipelines (off without their
+# runners). The names come from instance.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rmm-server
+  namespace: rmm
+spec:
+  template:
+    spec:
+      containers:
+        - name: rmm-server
+          env:
+            # Outgoing mail: production's mail account (README.md, "Not included").
+            - {name: RMM_SMTP_ADDR, $patch: delete}
+            - {name: RMM_SMTP_FROM, $patch: delete}
+            - {name: RMM_SMTP_USER, $patch: delete}
+            - {name: RMM_SMTP_PASSWORD, $patch: delete}
+            # The platform's cloud sign-in and its role template: production's cloud account.
+            - {name: AWS_ACCESS_KEY_ID, $patch: delete}
+            - {name: AWS_SECRET_ACCESS_KEY, $patch: delete}
+            - {name: RMM_AWS_TEMPLATE_URL, $patch: delete}
+            - {name: RMM_TEMPLATE_CHECK_URL, $patch: delete}
+            # Infra as Code pipelines: off (no runners, no tenant, no state bucket).
+            - {name: RMM_PIPELINE_RUNNER_AWS_URL, $patch: delete}
+            - {name: RMM_PIPELINE_RUNNER_VSPHERE_URL, $patch: delete}
+            - {name: RMM_PIPELINE_RUNNER_TOKEN, $patch: delete}
+            - {name: RMM_PIPELINE_RUNNER_CA_FILE, $patch: delete}
+            - {name: RMM_PIPELINE_RUNNER_HARDENED, $patch: delete}
+            - {name: RMM_PIPELINE_TENANT_ID, $patch: delete}
+            - {name: RMM_PIPELINE_STATE_BUCKET, $patch: delete}
+            - {name: RMM_PIPELINE_STATE_REGION, $patch: delete}
+            # The first organisation and its administrator. The password is made by the install in this cluster
+            # (Secret rmm-stub-auth); the address takes the console's name.
+            - name: RMM_STUB_TENANT_NAME
+              value: RMM
+            - name: RMM_STUB_EMAIL
+              value: admin@rmm.instance.invalid
+            # Public addresses: the names from instance.yaml.
+            - name: RMM_PUBLIC_URL
+              value: https://rmm.instance.invalid
+            - name: RMM_ALLOWED_ORIGINS
+              value: https://rmm.instance.invalid
+            - name: RMM_NATS_PUBLIC_URL
+              value: wss://rmm-agents.instance.invalid
+          volumeMounts:
+            - {mountPath: /etc/rmm/pipeline-ca, $patch: delete}
+      volumes:
+        - {name: pipeline-ca, $patch: delete}

@@ -1,0 +1,36 @@
+# Objects of manifests/rmm that belong to production only.
+
+# Nightly backup to production's object storage. An instance has no backups until it is given its own place for them
+# (README.md, "Not included").
+$patch: delete
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: rmm-backup, namespace: rmm}
+---
+# The stand-alone server's old volume; only production ever had one.
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: rmm-data, namespace: rmm}
+---
+# Production's public certificate. The instance has rmm-console (instance.yaml).
+$patch: delete
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: rmm-joysontech-com, namespace: rmm}
+---
+# Template checks of the Cloud tab: Cloud needs the platform's cloud sign-in, which an instance does not have.
+$patch: delete
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: rmm-cloud-checks, namespace: rmm}
+---
+$patch: delete
+apiVersion: v1
+kind: Service
+metadata: {name: rmm-cloud-checks, namespace: rmm}
+---
+$patch: delete
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: rmm-cloud-checks, namespace: rmm}

@@ -1,0 +1,9 @@
+# On a new cluster the database must exist before the migrations run (see rmm-migrate.yaml): it goes first, and Argo
+# CD waits for it to be healthy (its built-in check for CloudNativePG clusters) before the next wave.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: rmm-db
+  namespace: rmm
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"

@@ -1,0 +1,32 @@
+# One copy of everything: the server, the database (no standby, so no synchronous commit), the pooler and (in
+# nats/copies-1.yaml) the messaging server. Needs one schedulable node. A lost node is an outage until it is back.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: rmm-server, namespace: rmm}
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: rmm-server
+                env:
+                  # One messaging server keeps one copy of each stream (docs/server-configuration.md).
+                  - {name: RMM_NATS_REPLICAS, value: "1"}
+  - patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      metadata: {name: rmm-db, namespace: rmm}
+      spec:
+        instances: 1
+        postgresql:
+          synchronous: null
+  - patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Pooler
+      metadata: {name: rmm-db-pooler-rw, namespace: rmm}
+      spec:
+        instances: 1

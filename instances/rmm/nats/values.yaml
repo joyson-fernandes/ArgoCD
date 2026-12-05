@@ -1,0 +1,150 @@
+# Values of the instance's messaging (chart nats, apps/nats-rmm.yaml in this folder): production's values from
+# apps/nats-rmm.yaml with three differences, checked by scripts/check-rmm-instance.sh so the two stay in step:
+#   - config.cluster lives in copies-1.yaml / copies-3.yaml (one server, or a cluster of three);
+#   - promExporter.podMonitor is off (a new cluster has no Prometheus Operator to read it);
+#   - global.labels.env is "instance".
+# Copy any other change to production's values here as well; the check fails until both match.
+global:
+  labels:
+    app: rmm-nats
+    team: platform
+    env: instance
+tlsCA:
+  enabled: true
+  secretName: rmm-nats-tls
+  key: ca.crt
+config:
+  jetstream:
+    enabled: true
+    fileStore:
+      enabled: true
+      pvc:
+        enabled: true
+        size: 10Gi
+        storageClassName: local-path
+      maxSize: 8GB
+    memoryStore:
+      enabled: false
+  nats:
+    port: 4222
+    tls:
+      enabled: true
+      secretName: rmm-nats-tls
+      merge:
+        min_version: "1.3"
+  websocket:
+    enabled: true
+    port: 4443
+    tls:
+      enabled: true
+      secretName: rmm-agents-tls
+      merge:
+        verify: true
+        min_version: "1.3"
+    merge:
+      handshake_timeout: << 5s >>
+  monitor:
+    enabled: true
+    port: 8222
+  merge:
+    max_payload: << 1MB >>
+    system_account: SYS
+    accounts:
+      SYS: {}
+      AGENTS:
+        jetstream: enabled
+        users:
+          - nkey: << $RMM_SERVICE_USER >>
+    authorization:
+      timeout: 3
+      auth_callout:
+        issuer: << $CALLOUT_ISSUER >>
+        account: AGENTS
+        auth_users:
+          - << $RMM_SERVICE_USER >>
+container:
+  env:
+    CALLOUT_ISSUER:
+      valueFrom:
+        secretKeyRef:
+          name: rmm-nats-auth
+          key: CALLOUT_ISSUER
+    RMM_SERVICE_USER:
+      valueFrom:
+        secretKeyRef:
+          name: rmm-nats-auth
+          key: RMM_SERVICE_USER
+    GOMEMLIMIT: 900MiB
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  merge:
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+reloader:
+  enabled: true
+  merge:
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+promExporter:
+  enabled: true
+  podMonitor:
+    enabled: false
+  merge:
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+service:
+  ports:
+    nats:
+      enabled: true
+    websocket:
+      enabled: true
+    leafnodes:
+      enabled: false
+    mqtt:
+      enabled: false
+    monitor:
+      enabled: false
+podTemplate:
+  terminationGracePeriodSeconds: 60
+  merge:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: nats
+                  app.kubernetes.io/instance: rmm-nats
+  topologySpreadConstraints:
+    kubernetes.io/hostname:
+      maxSkew: 1
+      whenUnsatisfiable: DoNotSchedule
+      nodeTaintsPolicy: Honor
+podDisruptionBudget:
+  enabled: true
+  merge:
+    spec:
+      maxUnavailable: 1
+natsBox:
+  enabled: false

@@ -1,0 +1,36 @@
+# The instance's messaging: the same chart and version as production's apps/nats-rmm.yaml, with the values in
+# ../nats (production's values, checked to stay in step by scripts/check-rmm-instance.sh). The install Job pins the
+# repository source to the approved commit and picks copies-1.yaml or copies-3.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nats-rmm
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://nats-io.github.io/k8s/helm/charts/
+      chart: nats
+      targetRevision: 2.15.2
+      helm:
+        releaseName: rmm-nats
+        valueFiles:
+          - $values/instances/rmm/nats/values.yaml
+          - $values/instances/rmm/nats/copies-1.yaml
+    - repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+      targetRevision: HEAD
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rmm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 10m}
+    syncOptions:
+      - CreateNamespace=false

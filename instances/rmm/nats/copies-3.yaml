@@ -1,0 +1,13 @@
+# A messaging cluster of three servers, one per node, as production runs (routes with mutual TLS).
+config:
+  cluster:
+    enabled: true
+    replicas: 3
+    routeURLs:
+      useFQDN: true
+    tls:
+      enabled: true
+      secretName: rmm-nats-tls
+      merge:
+        verify: true
+        min_version: "1.3"

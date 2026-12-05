@@ -1,0 +1,66 @@
+# A second, separate RMM installation on another cluster, built from production's own manifests (manifests/rmm) with
+# what belongs to production taken out. See README.md. Nothing here is synced by this repository's Argo CD: only the
+# install Job of RMM's "RMM on a Kubernetes cluster" pipeline applies apps/ from this folder, in the target cluster,
+# pinned to one commit.
+#
+# Builds only with `--load-restrictor LoadRestrictionsNone` (the target's Argo CD is set up so by the install), because
+# the resources below are files in manifests/rmm, which has no kustomization.yaml of its own and must not get one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # Production's files, used as they are: image tags follow production's deploys.
+  - ../../manifests/rmm/rmm.yaml
+  - ../../manifests/rmm/cert-issuer.yaml
+  - ../../manifests/rmm/network-policies.yaml
+  # What only an instance has: its settings and its console certificate.
+  - instance.yaml
+
+# Not taken from manifests/rmm: every *sealedsecret.yaml (sealed for production's cluster; the install makes these
+# Secrets in the target cluster instead) and pipeline-runner*.yaml (pipelines stay off in an instance).
+
+labels:
+  - pairs:
+      env: instance
+    includeSelectors: false
+    includeTemplates: true
+
+patches:
+  - path: patches/remove.yaml
+  - path: patches/rmm-server.yaml
+  - path: patches/rmm-db.yaml
+  - path: patches/rmm-migrate.yaml
+  - path: patches/ingress.yaml
+
+# The install sets the two names in the ConfigMap rmm-instance (an Argo CD patch on the rmm Application); from there
+# they reach every place below. With no names set, the instance answers to *.instance.invalid, which never resolves.
+replacements:
+  - source: {kind: ConfigMap, name: rmm-instance, fieldPath: data.host}
+    targets:
+      - select: {kind: IngressRoute}
+        fieldPaths: [spec.routes.*.match]
+        options: {delimiter: "`", index: 1}
+      - select: {kind: Certificate, name: rmm-console}
+        fieldPaths: [spec.commonName, spec.dnsNames.0]
+      - select: {kind: Deployment, name: rmm-server}
+        fieldPaths:
+          - spec.template.spec.containers.[name=rmm-server].env.[name=RMM_PUBLIC_URL].value
+          - spec.template.spec.containers.[name=rmm-server].env.[name=RMM_ALLOWED_ORIGINS].value
+        options: {delimiter: "//", index: 1}
+      - select: {kind: Deployment, name: rmm-server}
+        fieldPaths:
+          - spec.template.spec.containers.[name=rmm-server].env.[name=RMM_STUB_EMAIL].value
+        options: {delimiter: "@", index: 1}
+  - source: {kind: ConfigMap, name: rmm-instance, fieldPath: data.agents_host}
+    targets:
+      - select: {kind: IngressRouteTCP}
+        fieldPaths: [spec.routes.*.match]
+        options: {delimiter: "`", index: 1}
+      - select: {kind: Certificate, name: rmm-agents-tls}
+        fieldPaths: [spec.commonName, spec.dnsNames.0]
+      - select: {kind: Deployment, name: rmm-server}
+        fieldPaths:
+          - spec.template.spec.containers.[name=rmm-server].env.[name=RMM_NATS_PUBLIC_URL].value
+        options: {delimiter: "//", index: 1}
+
+# One copy of everything unless the install picks components/copies-3 (the rmm Application names one of them).

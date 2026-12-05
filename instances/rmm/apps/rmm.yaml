@@ -1,0 +1,32 @@
+# The instance's RMM: production's manifests with what belongs to production taken out (../kustomization.yaml).
+# Applied only by the install Job in the target cluster, which pins targetRevision to the approved commit, picks
+# components/copies-1 or components/copies-3, and sets the host names (a patch on the ConfigMap rmm-instance).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rmm
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+    targetRevision: HEAD
+    path: instances/rmm
+    kustomize:
+      components:
+        - components/copies-1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rmm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The first sync waits on things that come up in their own time (cert-manager's webhook, the database).
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 10m}
+    syncOptions:
+      - CreateNamespace=false

@@ -1,0 +1,4 @@
+# One messaging server: no cluster, no routes. Streams and buckets keep one copy (RMM_NATS_REPLICAS=1).
+config:
+  cluster:
+    enabled: false

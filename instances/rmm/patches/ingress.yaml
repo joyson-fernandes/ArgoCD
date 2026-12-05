@@ -1,0 +1,35 @@
+# The console's route serves the instance's own certificate (instance.yaml). The host names in every route come from
+# instance.yaml (replacements in kustomization.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rmm
+  namespace: rmm
+spec:
+  tls:
+    secretName: rmm-console-tls
+---
+# "Internal only" means any private address (RFC 1918), not only production's own network.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only
+  namespace: rmm
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+---
+apiVersion: traefik.io/v1alpha1
+kind: MiddlewareTCP
+metadata:
+  name: internal-only-tcp
+  namespace: rmm
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16

@@ -1,0 +1,12 @@
+# Production runs the migrations as a PreSync hook, which runs before any object of the sync is created. On a new
+# cluster that is before the database exists, so the hook would wait for its login forever. In an instance the
+# migrations are a Sync hook in the wave after the database (rmm-db.yaml) and before everything else (wave 0), so
+# they still finish before any copy of the server rolls.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rmm-migrate
+  namespace: rmm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
