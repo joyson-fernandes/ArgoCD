@@ -61,7 +61,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: api
-          image: ghcr.io/joyson-fernandes/outpost:0.1.0-20261205-749e98e
+          image: ghcr.io/joyson-fernandes/outpost:0.1.0-20261205-e4b3ca4
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
