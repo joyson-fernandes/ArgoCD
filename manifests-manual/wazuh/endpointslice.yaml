@@ -1,0 +1,16 @@
+# Applied by hand: ArgoCD excludes EndpointSlices. kubectl apply -f this file.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: wazuh-dashboard
+  namespace: wazuh
+  labels:
+    kubernetes.io/service-name: wazuh-dashboard
+addressType: IPv4
+ports:
+  - name: https
+    port: 443
+    protocol: TCP
+endpoints:
+  - addresses:
+      - 10.0.1.30

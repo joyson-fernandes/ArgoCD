@@ -1,5 +1,6 @@
 # The Wazuh dashboard runs on its own VM (JOY-WAZUH, 10.0.1.30), outside the cluster. A Service with no selector
-# plus an EndpointSlice points Traefik at it. Traefik checks the dashboard's certificate against Wazuh's own root CA
+# plus an EndpointSlice points Traefik at it. ArgoCD excludes EndpointSlices, so the slice lives in
+# manifests-manual/wazuh/endpointslice.yaml and is applied with kubectl (re-apply it if the namespace is recreated). Traefik checks the dashboard's certificate against Wazuh's own root CA
 # (public certificate, not a secret); the dashboard certificate is issued for 127.0.0.1, hence the serverName.
 apiVersion: v1
 kind: Service
@@ -11,22 +12,6 @@ spec:
     - name: https
       port: 443
       targetPort: 443
----
-apiVersion: discovery.k8s.io/v1
-kind: EndpointSlice
-metadata:
-  name: wazuh-dashboard
-  namespace: wazuh
-  labels:
-    kubernetes.io/service-name: wazuh-dashboard
-addressType: IPv4
-ports:
-  - name: https
-    port: 443
-    protocol: TCP
-endpoints:
-  - addresses:
-      - 10.0.1.30
 ---
 apiVersion: traefik.io/v1alpha1
 kind: ServersTransport

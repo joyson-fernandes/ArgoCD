@@ -16,6 +16,11 @@ spec:
       values: |
         crds:
           enabled: true
+        # Internal DNS (AD) answers for joysontech.com but has no _acme-challenge records, so the DNS-01 self-check
+        # must ask public resolvers.
+        extraArgs:
+          - --dns01-recursive-nameservers-only
+          - --dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53
 
   destination:
     server: https://kubernetes.default.svc
