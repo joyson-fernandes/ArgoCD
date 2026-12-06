@@ -1,0 +1,29 @@
+# Wazuh's root CA (public certificate) so Traefik can verify the dashboard.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: wazuh-root-ca
+  namespace: wazuh
+type: Opaque
+stringData:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIDSzCCAjOgAwIBAgIUPOrBlS2XpnEDjg/dG5qTzRaLL04wDQYJKoZIhvcNAQEL
+    BQAwNTEOMAwGA1UECwwFV2F6dWgxDjAMBgNVBAoMBVdhenVoMRMwEQYDVQQHDApD
+    YWxpZm9ybmlhMB4XDTI2MTIwNjIyNTQ0NVoXDTM2MTIwMzIyNTQ0NVowNTEOMAwG
+    A1UECwwFV2F6dWgxDjAMBgNVBAoMBVdhenVoMRMwEQYDVQQHDApDYWxpZm9ybmlh
+    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA41Hmmh/YJIt//mZaBLhJ
+    bK/F50rtlZbcdI/jj0oOAE0jEBXn5esYULdKIpOfcA9+0mN5Fhp2bUW7G6epN2ad
+    Ma09ctZsJ20fMF7bkSpgh5lWlM1wE0/0M1lr02S93r8yY7xKer/EiI2aA3M+lAGu
+    lb44cRNvm9MKuNWX5fClC9ZjE0SK0LHpF4Af1dIfqdOlaK6KyvDhX/mo2HmOphBM
+    aGY7KogXfr4IMGmxWZ9bXU2mpYWepkoIdmYKPI3bLbGhAVco6Rj0mJFqMpmZV11b
+    /4c5ZrLLy66phpCv+Izp7H00+5/CaK1Aq23DSA6Dx5x5n+y5gUt9Uj3w0IYI/O7S
+    /wIDAQABo1MwUTAdBgNVHQ4EFgQU9Q0Ua6sWlxTPzEzC3Z+9OH1oWVowHwYDVR0j
+    BBgwFoAU9Q0Ua6sWlxTPzEzC3Z+9OH1oWVowDwYDVR0TAQH/BAUwAwEB/zANBgkq
+    hkiG9w0BAQsFAAOCAQEAVCxgslvxZR35MsHWfebGXDJJvflBmqqVORmwzheig4M8
+    k1R7A4ACX7y9m+4PhmiC2N/CA72wzStoZSLPmQ88g6k+JqqMopX5zcJWR9kCIThP
+    nUDMbEGBTobNbPOyR+59R5mQjtsDkJQ1WnzQXV6rWHN2jGCsmrkHKzkjxlNQ8bbU
+    i7y8NwU95VwIySmYRQ+/cdnSxBTLuzAn9Ps67aDJz4Z4n+6XbzHGt2VG35e42Xmi
+    APrnl2U0VrzAMnDYWPKSYK2W7pFXvqRZAoMkKSpTTFIUwP1YaN5q1vm+fuPbnG0+
+    xGycFIZZ700KgojpgucqNlpJlBOiVq3rnboHREXnSQ==
+    -----END CERTIFICATE-----

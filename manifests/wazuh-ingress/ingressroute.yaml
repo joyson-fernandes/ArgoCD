@@ -1,0 +1,62 @@
+# wazuh.joysontech.com resolves only through internal split-horizon DNS; the middleware also rejects any request
+# from outside the home network's private address space (same as grafana and argocd).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only
+  namespace: wazuh
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: wazuh
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: wazuh
+  namespace: wazuh
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`wazuh.joysontech.com`)
+      middlewares:
+        - name: internal-only
+      services:
+        - name: wazuh-dashboard
+          port: 443
+          scheme: https
+          serversTransport: wazuh-dashboard
+  tls:
+    secretName: wazuh-joysontech-com-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: wazuh-redirect
+  namespace: wazuh
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`wazuh.joysontech.com`)
+      middlewares:
+        - name: internal-only
+        - name: redirect-https
+      services:
+        - name: wazuh-dashboard
+          port: 443
+          scheme: https
+          serversTransport: wazuh-dashboard
