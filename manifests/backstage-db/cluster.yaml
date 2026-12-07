@@ -1,0 +1,47 @@
+# PostgreSQL for the Backstage dev server on JOY-BACKSTAGE (10.0.1.31), which sits outside the cluster.
+# Dedicated single-instance CNPG cluster (same shape as shared-postgres: 16.4, local-path), so exposing it to the VM
+# does not expose any other app's database. CNPG creates the `backstage-db-app` Secret (username/password) for the owner.
+# Backstage creates one database per plugin by default, so the owner role needs CREATEDB.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: backstage-db
+  namespace: backstage
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.4
+  storage:
+    size: 5Gi
+    storageClass: local-path
+  bootstrap:
+    initdb:
+      database: backstage
+      owner: backstage
+      postInitApplicationSQL:
+        - ALTER ROLE backstage CREATEDB
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+---
+# LAN endpoint for the Backstage VM only. Cilium enforces loadBalancerSourceRanges (same approach as hubble-relay).
+apiVersion: v1
+kind: Service
+metadata:
+  name: backstage-db-lb
+  namespace: backstage
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 10.0.2.236
+  loadBalancerSourceRanges:
+    - 10.0.1.31/32
+  selector:
+    cnpg.io/cluster: backstage-db
+    cnpg.io/instanceRole: primary
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
