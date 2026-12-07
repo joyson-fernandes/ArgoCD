@@ -1,0 +1,68 @@
+# backstage.joysontech.com resolves only through internal split-horizon DNS; the middleware also rejects any request
+# from outside the home network's private address space (same as wazuh, grafana and argocd).
+# /api goes to the Backstage backend (:7007), everything else to the frontend (:3000).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only
+  namespace: backstage
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: backstage
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: backstage
+  namespace: backstage
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`backstage.joysontech.com`) && PathPrefix(`/api`)
+      priority: 20
+      middlewares:
+        - name: internal-only
+      services:
+        - name: backstage
+          port: api
+    - kind: Rule
+      match: Host(`backstage.joysontech.com`)
+      priority: 10
+      middlewares:
+        - name: internal-only
+      services:
+        - name: backstage
+          port: web
+  tls:
+    secretName: backstage-joysontech-com-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: backstage-redirect
+  namespace: backstage
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`backstage.joysontech.com`)
+      middlewares:
+        - name: internal-only
+        - name: redirect-https
+      services:
+        - name: backstage
+          port: web

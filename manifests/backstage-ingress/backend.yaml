@@ -1,0 +1,16 @@
+# Backstage runs on its own VM (JOY-BACKSTAGE, 10.0.1.31), outside the cluster: frontend dev server on :3000, backend on :7007.
+# A Service with no selector plus an EndpointSlice points Traefik at it. ArgoCD excludes EndpointSlices, so the slice lives in
+# manifests-manual/backstage/endpointslice.yaml and is applied with kubectl (re-apply it if the namespace is recreated).
+apiVersion: v1
+kind: Service
+metadata:
+  name: backstage
+  namespace: backstage
+spec:
+  ports:
+    - name: web
+      port: 3000
+      targetPort: 3000
+    - name: api
+      port: 7007
+      targetPort: 7007

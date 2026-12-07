@@ -1,0 +1,21 @@
+# Applied by hand: ArgoCD excludes EndpointSlices. kubectl apply -f this file.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: backstage
+  namespace: backstage
+  labels:
+    kubernetes.io/service-name: backstage
+addressType: IPv4
+ports:
+  - name: web
+    port: 3000
+    protocol: TCP
+  - name: api
+    port: 7007
+    protocol: TCP
+endpoints:
+  - addresses:
+      - 10.0.1.31
+    conditions:
+      ready: true
