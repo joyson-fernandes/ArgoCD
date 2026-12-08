@@ -49,6 +49,11 @@ spec:
               value: public
             - name: ZTE_URL
               value: http://192.168.0.1
+            - name: ZTE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: external-collectors
+                  key: ZTE_PASSWORD
             - name: TRUENAS_USER
               valueFrom:
                 secretKeyRef:

@@ -6,6 +6,8 @@ automation host. Serves Prometheus metrics on :9100/metrics, collecting live (ca
 seconds) so every scrape reflects the devices. Standard library only.
 """
 import base64
+import hashlib
+import http.cookiejar
 import json
 import os
 import random
@@ -27,6 +29,7 @@ TRUENAS_API_KEY = os.environ.get("TRUENAS_API_KEY", "")
 UDM_HOST = os.environ.get("UDM_HOST", "")
 UDM_COMMUNITY = os.environ.get("UDM_COMMUNITY", "public")
 ZTE_URL = os.environ.get("ZTE_URL", "").rstrip("/")
+ZTE_PASSWORD = os.environ.get("ZTE_PASSWORD", "")
 
 _INSECURE = ssl.create_default_context()
 _INSECURE.check_hostname = False
@@ -344,6 +347,75 @@ def collect_zte(m):
           help_="Mobile network generation (2-5), 0 if unknown")
     m.add("zte_network_info", 1, help_="Network type and provider code", network_type=d.get("network_type", ""),
           provider=d.get("network_provider", ""))
+    try:
+        _zte_radio(m)
+    except Exception as e:  # radio detail is optional; never fail the basic ZTE metrics
+        print("zte radio: %s" % e, flush=True)
+
+
+_ZTE_RADIO_CMDS = ("lte_rsrp,lte_snr,lte_rsrq,lte_rssi,lte_pci,cell_id,wan_active_band,wan_active_channel,"
+                   "Z5g_rsrp,Z5g_SINR,Z5g_rsrq,nr5g_pci,nr5g_cell_id,nr5g_action_band,nr5g_action_channel")
+_zte = {"opener": None, "next_login": 0.0}
+
+
+def _zte_get(query):
+    req = urllib.request.Request("%s/goform/goform_get_cmd_process?isTest=false&%s" % (ZTE_URL, query),
+                                 headers={"Referer": ZTE_URL + "/index.html"})
+    with _zte["opener"].open(req, timeout=TIMEOUT) as r:
+        return json.load(r)
+
+
+def _zte_login():
+    """Challenge-response login. Rate limited so a wrong password can never lock the router."""
+    if time.time() < _zte["next_login"]:
+        return False
+    _zte["next_login"] = time.time() + 900
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    _zte["opener"] = op
+    ld = _zte_get("cmd=LD").get("LD", "")
+    pw = hashlib.sha256((hashlib.sha256(ZTE_PASSWORD.encode()).hexdigest().upper() + ld).encode()).hexdigest().upper()
+    data = urllib.parse.urlencode({"isTest": "false", "goformId": "LOGIN", "password": pw}).encode()
+    req = urllib.request.Request(ZTE_URL + "/goform/goform_set_cmd_process", data=data,
+                                 headers={"Referer": ZTE_URL + "/index.html"})
+    with op.open(req, timeout=TIMEOUT) as r:
+        ok = json.load(r).get("result") == "0"
+    if ok:
+        _zte["next_login"] = 0.0
+    return ok
+
+
+def _zte_radio(m):
+    if not ZTE_PASSWORD:
+        return
+    if _zte["opener"] is None and not _zte_login():
+        m.add("zte_login_ok", 0, help_="1 if the router admin login works")
+        return
+    q = "multi_data=1&cmd=" + urllib.parse.quote(_ZTE_RADIO_CMDS, safe="")
+    d = _zte_get(q)
+    if not d.get("lte_rsrp") and not d.get("Z5g_rsrp"):  # empty = session expired or not logged in
+        if not _zte_login():
+            m.add("zte_login_ok", 0, help_="1 if the router admin login works")
+            return
+        d = _zte_get(q)
+    m.add("zte_login_ok", 1, help_="1 if the router admin login works")
+
+    def num(k):
+        try:
+            return float(d.get(k))
+        except (TypeError, ValueError):
+            return None
+    for rat, rsrp, sinr, rsrq, pci, cell, band, chan in (
+            ("lte", "lte_rsrp", "lte_snr", "lte_rsrq", "lte_pci", "cell_id", "wan_active_band", "wan_active_channel"),
+            ("nr", "Z5g_rsrp", "Z5g_SINR", "Z5g_rsrq", "nr5g_pci", "nr5g_cell_id", "nr5g_action_band", "nr5g_action_channel")):
+        for metric, key, help_ in (("zte_rsrp_dbm", rsrp, "Reference signal received power"),
+                                   ("zte_sinr_db", sinr, "Signal to interference plus noise ratio"),
+                                   ("zte_rsrq_db", rsrq, "Reference signal received quality")):
+            v = num(key)
+            if v is not None:
+                m.add(metric, v, help_=help_, rat=rat)
+        if d.get(pci) or d.get(cell):
+            m.add("zte_cell_info", 1, help_="Serving cell identity", rat=rat, pci=d.get(pci, ""),
+                  cell_id=d.get(cell, ""), band=d.get(band, ""), channel=d.get(chan, ""))
 
 
 # ---------------------------------------------------------------- scrape handling
