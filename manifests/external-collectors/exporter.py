@@ -29,6 +29,7 @@ TRUENAS_API_KEY = os.environ.get("TRUENAS_API_KEY", "")
 UDM_HOST = os.environ.get("UDM_HOST", "")
 UDM_COMMUNITY = os.environ.get("UDM_COMMUNITY", "public")
 ZTE_URL = os.environ.get("ZTE_URL", "").rstrip("/")
+ZTE_USER = os.environ.get("ZTE_USER", "user")
 ZTE_PASSWORD = os.environ.get("ZTE_PASSWORD", "")
 
 _INSECURE = ssl.create_default_context()
@@ -374,7 +375,7 @@ def _zte_login():
     _zte["opener"] = op
     ld = _zte_get("cmd=LD").get("LD", "")
     pw = hashlib.sha256((hashlib.sha256(ZTE_PASSWORD.encode()).hexdigest().upper() + ld).encode()).hexdigest().upper()
-    data = urllib.parse.urlencode({"isTest": "false", "goformId": "LOGIN", "password": pw}).encode()
+    data = urllib.parse.urlencode({"isTest": "false", "goformId": "LOGIN", "user": ZTE_USER, "password": pw}).encode()
     req = urllib.request.Request(ZTE_URL + "/goform/goform_set_cmd_process", data=data,
                                  headers={"Referer": ZTE_URL + "/index.html"})
     with op.open(req, timeout=TIMEOUT) as r:
