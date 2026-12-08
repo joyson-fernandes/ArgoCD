@@ -452,12 +452,13 @@ def _speedtest_once():
         lat.append((time.time() - s) * 1000)
     # download: stream until the time budget is used, measure bytes over elapsed time
     got, start = 0, time.time()
-    with _st_retry(lambda: _st_open("/__down?bytes=200000000")) as r:
-        while time.time() - start < SPEEDTEST_SECONDS:
-            chunk = r.read(65536)
-            if not chunk:
-                break
-            got += len(chunk)
+    while time.time() - start < SPEEDTEST_SECONDS:
+        with _st_retry(lambda: _st_open("/__down?bytes=25000000")) as r:
+            while time.time() - start < SPEEDTEST_SECONDS:
+                chunk = r.read(65536)
+                if not chunk:
+                    break
+                got += len(chunk)
     down = got * 8 / max(time.time() - start, 0.001) / 1e6
     # upload: repeated 1 MB posts for the same budget
     sent, start, blob = 0, time.time(), b"0" * 1000000
