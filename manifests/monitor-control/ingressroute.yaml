@@ -1,0 +1,59 @@
+# monitors.joysontech.com resolves only through internal split-horizon DNS; the middleware also rejects any request
+# from outside the home network's private address space (same as backstage, wazuh, grafana and argocd).
+# The page lets anyone who can reach it switch the monitors, so keep it internal-only.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only
+  namespace: monitor-control
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: monitor-control
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: monitor-control
+  namespace: monitor-control
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`monitors.joysontech.com`)
+      middlewares:
+        - name: internal-only
+      services:
+        - name: monitor-control
+          port: web
+  tls:
+    secretName: monitors-joysontech-com-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: monitor-control-redirect
+  namespace: monitor-control
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`monitors.joysontech.com`)
+      middlewares:
+        - name: internal-only
+        - name: redirect-https
+      services:
+        - name: monitor-control
+          port: web

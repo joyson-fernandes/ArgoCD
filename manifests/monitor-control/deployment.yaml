@@ -1,0 +1,102 @@
+# Monitor input switcher (github.com/joyson-fernandes/monitor-control). Switches the desk monitors by SSHing into the Mac
+# (10.0.1.120), which runs BetterDisplay. The Mac authorises the key in monitor-control-ssh only for logins from the cluster.
+# The wake-on-LAN button does not work from here (pods are on 10.0.2.x, the PC on 10.0.1.x), so WOL_MAC is left unset.
+# ghcr-pull-secret is copied by hand from the outpost namespace (kubectl get secret ... | kubectl apply -n monitor-control).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor-control
+  namespace: monitor-control
+  labels:
+    app: monitor-control
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: monitor-control
+  template:
+    metadata:
+      labels:
+        app: monitor-control
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: monitor-control
+          image: ghcr.io/joyson-fernandes/monitor-control:sha-e7ce778
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: web
+              containerPort: 8080
+          env:
+            - name: MAC_HOST
+              value: "10.0.1.120"
+            - name: MAC_USER
+              value: "joyson"
+            - name: KNOWN_HOSTS
+              value: /data/known_hosts
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: web
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: web
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: ssh-key
+              mountPath: /run/keys
+              readOnly: true
+            - name: home
+              mountPath: /home/app
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: ssh-key
+          secret:
+            secretName: monitor-control-ssh
+            defaultMode: 0440
+        - name: home
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitor-control
+  namespace: monitor-control
+  labels:
+    app: monitor-control
+spec:
+  selector:
+    app: monitor-control
+  ports:
+    - name: web
+      port: 80
+      targetPort: web
