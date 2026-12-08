@@ -378,6 +378,9 @@ spec:
               value: "true"
             - name: RMM_GUACD_ADDR
               value: "127.0.0.1:4822"
+            # Wazuh integration: refuse the pod and service ranges so a connection address cannot reach in-cluster services.
+            - name: RMM_WAZUH_BLOCKED_CIDRS
+              value: "10.244.0.0/16,10.96.0.0/12"
             # The IaC runner is its own Deployment, so an RMM deploy does not stop a running playbook.
             - name: RMM_IAC_RUNNER_URL
               value: "http://rmm-iac-runner.rmm.svc.cluster.local:8099"
