@@ -419,9 +419,80 @@ def _zte_radio(m):
                   cell_id=d.get(cell, ""), band=d.get(band, ""), channel=d.get(chan, ""))
 
 
+# ---------------------------------------------------------------- hourly speed test
+
+SPEEDTEST_INTERVAL = float(os.environ.get("SPEEDTEST_INTERVAL", "3600"))  # 0 disables
+SPEEDTEST_SECONDS = float(os.environ.get("SPEEDTEST_SECONDS", "8"))
+_ST_BASE = "https://speed.cloudflare.com"
+_ST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; speedcheck)"}
+_speed = {"ok": None, "down": 0.0, "up": 0.0, "latency": 0.0, "ts": 0.0, "dur": 0.0}
+
+
+def _st_open(path, data=None):
+    req = urllib.request.Request(_ST_BASE + path, data=data, headers=_ST_HEADERS)
+    return urllib.request.urlopen(req, timeout=20)
+
+
+def _st_retry(fn, tries=3):
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(2)
+
+
+def _speedtest_once():
+    t0 = time.time()
+    lat = []
+    for _ in range(3):
+        s = time.time()
+        _st_retry(lambda: _st_open("/__down?bytes=0").read())
+        lat.append((time.time() - s) * 1000)
+    # download: stream until the time budget is used, measure bytes over elapsed time
+    got, start = 0, time.time()
+    with _st_retry(lambda: _st_open("/__down?bytes=200000000")) as r:
+        while time.time() - start < SPEEDTEST_SECONDS:
+            chunk = r.read(65536)
+            if not chunk:
+                break
+            got += len(chunk)
+    down = got * 8 / max(time.time() - start, 0.001) / 1e6
+    # upload: repeated 1 MB posts for the same budget
+    sent, start, blob = 0, time.time(), b"0" * 1000000
+    while time.time() - start < SPEEDTEST_SECONDS:
+        _st_retry(lambda: _st_open("/__up", blob).read())
+        sent += len(blob)
+    up = sent * 8 / max(time.time() - start, 0.001) / 1e6
+    return {"ok": 1, "down": down, "up": up, "latency": sorted(lat)[1], "ts": time.time(), "dur": time.time() - t0}
+
+
+def _speedtest_loop():
+    time.sleep(30)  # let the first scrapes happen before loading the line
+    while True:
+        try:
+            _speed.update(_speedtest_once())
+        except Exception as e:
+            _speed.update({"ok": 0, "ts": time.time()})
+            print("speedtest: %s" % e, flush=True)
+        time.sleep(SPEEDTEST_INTERVAL)
+
+
+def collect_speedtest(m):
+    if _speed["ok"] is None:
+        return
+    m.add("speedtest_ok", _speed["ok"], help_="1 if the last speed test completed")
+    if _speed["ok"]:
+        m.add("speedtest_download_mbps", _speed["down"], help_="Download throughput of the last test, Mbit/s")
+        m.add("speedtest_upload_mbps", _speed["up"], help_="Upload throughput of the last test, Mbit/s")
+        m.add("speedtest_latency_ms", _speed["latency"], help_="Median HTTP latency of the last test, ms")
+    m.add("speedtest_last_run_timestamp_seconds", _speed["ts"], help_="Unix time of the last test")
+
+
 # ---------------------------------------------------------------- scrape handling
 
-COLLECTORS = (("truenas", collect_truenas), ("udmpro", collect_udm), ("zte", collect_zte))
+COLLECTORS = (("truenas", collect_truenas), ("udmpro", collect_udm), ("zte", collect_zte), ("speedtest", collect_speedtest))
 _lock = threading.Lock()
 _cache = {"t": 0.0, "body": ""}
 
@@ -469,4 +540,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "9100"))
     print("external-collectors listening on :%d" % port, flush=True)
+    if SPEEDTEST_INTERVAL > 0:
+        threading.Thread(target=_speedtest_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
