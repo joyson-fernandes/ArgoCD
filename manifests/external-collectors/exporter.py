@@ -105,7 +105,11 @@ def collect_truenas(m):
         m.add("truenas_pool_online", online, help_="1 if the pool is imported and online", pool=p["name"])
         m.add("truenas_pool_healthy", 1 if p.get("healthy") else 0, help_="1 if the pool reports healthy", pool=p["name"])
 
+    seen = set()  # the API can list a dataset both at top level and as a child; Prometheus drops the duplicate series
     for d in _flatten_datasets(_tn_request("/pool/dataset")):
+        if d["name"] in seen:
+            continue
+        seen.add(d["name"])
         try:
             used = d["used"]["parsed"]
             avail = d["available"]["parsed"]
