@@ -1,0 +1,60 @@
+# WAN failover / DDNS updater / 5G radio alerts. Only rules labelled notify=slack are routed to Slack
+# (see alertmanager.config in manifests/monitoring/values.yaml); everything else keeps going to "null".
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: wan-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: wan-failover
+      rules:
+        - alert: WANRunningOnVodafone
+          expr: max(ddns_public_ip_info{job="external-collectors", ip="84.9.83.217"}) == 1
+          for: 1m
+          labels:
+            severity: info
+            notify: slack
+          annotations:
+            summary: "Internet is running on Vodafone (WAN3)"
+            description: "The cluster's public IP is 84.9.83.217, so traffic is leaving via the Vodafone line (Slate 7). Inbound 80/443 and DNS follow within about 2 minutes."
+        - alert: DDNSUpdaterFailing
+          expr: min(ddns_record_ok{job="external-collectors"}) == 0
+          for: 10m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "DNS updater cannot check or update a Cloudflare record"
+            description: "ddns_record_ok is 0 for 10 minutes. Check `kubectl -n monitoring logs deploy/external-collectors | grep ddns` (token expired or Cloudflare unreachable)."
+        - alert: DDNSRecordOutOfSync
+          expr: min(ddns_record_matches_ip{job="external-collectors"}) == 0
+          for: 10m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "A ddns.* DNS record does not match the current public IP"
+            description: "Public sites may be unreachable from outside until the updater catches up."
+        - alert: DDNSUpdaterNotReporting
+          expr: absent(ddns_record_ok{job="external-collectors"})
+          for: 10m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "DNS updater metrics are missing"
+            description: "external-collectors is down or its DDNS thread is not running (CF_API_TOKEN missing?)."
+    - name: five-g-radio
+      rules:
+        - alert: FiveGSignalPoor
+          expr: max(zte_sinr_db{job="external-collectors", rat="nr"}) < 5
+          for: 15m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "5G SINR below 5 dB for 15 minutes"
+            description: "Three's 5G radio link quality is poor (check the Radio Quality row on the 5G Router dashboard)."
