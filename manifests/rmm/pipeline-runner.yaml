@@ -83,7 +83,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: runner
-          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:54b8c05
+          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:e8e7a34
           args: []
           env:
             - {name: RMM_PIPELINE_RUNNER_FAMILY, value: aws}
@@ -164,7 +164,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: runner
-          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:54b8c05
+          image: ghcr.io/joyson-fernandes/rmm-pipeline-runner:e8e7a34
           args: []
           env:
             - {name: RMM_PIPELINE_RUNNER_FAMILY, value: vsphere}
