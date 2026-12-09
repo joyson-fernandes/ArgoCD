@@ -56,6 +56,14 @@ spec:
                 secretKeyRef:
                   name: external-collectors
                   key: ZTE_PASSWORD
+            - name: DDNS_RECORDS
+              value: ddns.joysonfernandes.com,ddns.joysontech.com
+            - name: CF_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: external-collectors
+                  key: CF_API_TOKEN
+                  optional: true  # DDNS stays off until the token is sealed in
             - name: TRUENAS_USER
               valueFrom:
                 secretKeyRef:

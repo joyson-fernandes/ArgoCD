@@ -8,6 +8,7 @@ seconds) so every scrape reflects the devices. Standard library only.
 import base64
 import hashlib
 import http.cookiejar
+import ipaddress
 import json
 import os
 import random
@@ -491,9 +492,104 @@ def collect_speedtest(m):
     m.add("speedtest_last_run_timestamp_seconds", _speed["ts"], help_="Unix time of the last test")
 
 
+# ---------------------------------------------------------------- Cloudflare DDNS (follows the active WAN)
+
+CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "")
+DDNS_RECORDS = [r.strip().lower() for r in os.environ.get("DDNS_RECORDS", "").split(",") if r.strip()]
+DDNS_INTERVAL = float(os.environ.get("DDNS_INTERVAL", "120"))  # 0 disables
+_CF = "https://api.cloudflare.com/client/v4"
+_ddns = {"ip": "", "ip_ok": None, "pending": ("", 0), "rec": {}}  # rec[name] = {ok, match, ts}
+_zone_ids = {}
+
+
+def _cf(method, path, body=None):
+    req = urllib.request.Request(
+        _CF + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": "Bearer " + CF_API_TOKEN, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        out = json.load(r)
+    if not out.get("success"):
+        raise RuntimeError("cloudflare: %s" % out.get("errors"))
+    return out["result"]
+
+
+def _public_ip():
+    """Public IPv4 the cluster currently egresses from (changes with the active WAN)."""
+    for url, parse in (("https://1.1.1.1/cdn-cgi/trace", lambda t: dict(l.split("=", 1) for l in t.split() if "=" in l).get("ip", "")),
+                       ("https://api.ipify.org", lambda t: t.strip())):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; ddns)"}), timeout=10) as r:
+                ip = ipaddress.ip_address(parse(r.read().decode()))
+            if ip.version == 4 and ip.is_global:
+                return str(ip)
+        except Exception:
+            continue
+    return ""
+
+
+def _ddns_once():
+    ip = _public_ip()
+    if not ip:
+        _ddns["ip_ok"] = 0
+        return
+    _ddns["ip_ok"], _ddns["ip"] = 1, ip
+    for name in DDNS_RECORDS:
+        st = _ddns["rec"].setdefault(name, {"ok": 0, "match": 0, "ts": 0.0})
+        try:
+            zone = ".".join(name.split(".")[-2:])
+            if zone not in _zone_ids:
+                zs = _cf("GET", "/zones?name=" + zone)
+                if not zs:
+                    raise RuntimeError("zone %s not found" % zone)
+                _zone_ids[zone] = zs[0]["id"]
+            recs = _cf("GET", "/zones/%s/dns_records?type=A&name=%s" % (_zone_ids[zone], name))
+            if not recs:
+                raise RuntimeError("no A record %s (create it first; this never creates records)" % name)
+            rec = recs[0]
+            st["match"] = int(rec["content"] == ip)
+            if rec["content"] != ip:
+                # require the same new IP on two consecutive checks so one odd lookup cannot repoint the record
+                last, n = _ddns["pending"]
+                n = n + 1 if last == ip else 1
+                _ddns["pending"] = (ip, n)
+                if n >= 2:
+                    _cf("PATCH", "/zones/%s/dns_records/%s" % (_zone_ids[zone], rec["id"]), {"content": ip})
+                    print("ddns: %s %s -> %s" % (name, rec["content"], ip), flush=True)
+                    st["match"], st["ts"] = 1, time.time()
+            st["ok"] = 1
+        except Exception as e:
+            st["ok"] = 0
+            print("ddns %s: %s" % (name, e), flush=True)
+    if all(r["match"] for r in _ddns["rec"].values()):
+        _ddns["pending"] = ("", 0)
+
+
+def _ddns_loop():
+    time.sleep(45)
+    while True:
+        try:
+            _ddns_once()
+        except Exception as e:
+            print("ddns: %s" % e, flush=True)
+        time.sleep(DDNS_INTERVAL)
+
+
+def collect_ddns(m):
+    if _ddns["ip_ok"] is None:
+        return
+    m.add("ddns_public_ip_lookup_ok", _ddns["ip_ok"], help_="1 if the last public-IP lookup returned a public IPv4")
+    if _ddns["ip"]:
+        m.add("ddns_public_ip_info", 1, help_="Current public IPv4 of the active WAN", ip=_ddns["ip"])
+    for name, st in _ddns["rec"].items():
+        m.add("ddns_record_ok", st["ok"], help_="1 if the last Cloudflare check for the record worked", record=name)
+        m.add("ddns_record_matches_ip", st["match"], help_="1 if the DNS record equals the current public IP", record=name)
+        if st["ts"]:
+            m.add("ddns_record_updated_timestamp_seconds", st["ts"], help_="Unix time of the last record update", record=name)
+
+
 # ---------------------------------------------------------------- scrape handling
 
-COLLECTORS = (("truenas", collect_truenas), ("udmpro", collect_udm), ("zte", collect_zte), ("speedtest", collect_speedtest))
+COLLECTORS = (("truenas", collect_truenas), ("udmpro", collect_udm), ("zte", collect_zte), ("speedtest", collect_speedtest), ("ddns", collect_ddns))
 _lock = threading.Lock()
 _cache = {"t": 0.0, "body": ""}
 
@@ -543,4 +639,6 @@ if __name__ == "__main__":
     print("external-collectors listening on :%d" % port, flush=True)
     if SPEEDTEST_INTERVAL > 0:
         threading.Thread(target=_speedtest_loop, daemon=True).start()
+    if CF_API_TOKEN and DDNS_RECORDS and DDNS_INTERVAL > 0:
+        threading.Thread(target=_ddns_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
