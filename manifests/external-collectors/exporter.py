@@ -498,7 +498,7 @@ CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "")
 DDNS_RECORDS = [r.strip().lower() for r in os.environ.get("DDNS_RECORDS", "").split(",") if r.strip()]
 DDNS_INTERVAL = float(os.environ.get("DDNS_INTERVAL", "120"))  # 0 disables
 _CF = "https://api.cloudflare.com/client/v4"
-_ddns = {"ip": "", "ip_ok": None, "pending": ("", 0), "rec": {}}  # rec[name] = {ok, match, ts}
+_ddns = {"ip": "", "ip_ok": None, "pending": {}, "rec": {}}  # rec[name] = {ok, match, ts}
 _zone_ids = {}
 
 
@@ -549,19 +549,19 @@ def _ddns_once():
             st["match"] = int(rec["content"] == ip)
             if rec["content"] != ip:
                 # require the same new IP on two consecutive checks so one odd lookup cannot repoint the record
-                last, n = _ddns["pending"]
+                last, n = _ddns["pending"].get(name, ("", 0))
                 n = n + 1 if last == ip else 1
-                _ddns["pending"] = (ip, n)
+                _ddns["pending"][name] = (ip, n)
                 if n >= 2:
                     _cf("PATCH", "/zones/%s/dns_records/%s" % (_zone_ids[zone], rec["id"]), {"content": ip})
                     print("ddns: %s %s -> %s" % (name, rec["content"], ip), flush=True)
                     st["match"], st["ts"] = 1, time.time()
+            else:
+                _ddns["pending"].pop(name, None)
             st["ok"] = 1
         except Exception as e:
             st["ok"] = 0
             print("ddns %s: %s" % (name, e), flush=True)
-    if all(r["match"] for r in _ddns["rec"].values()):
-        _ddns["pending"] = ("", 0)
 
 
 def _ddns_loop():
