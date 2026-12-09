@@ -123,7 +123,7 @@ alertmanager:
         slack_configs:
           - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/url
             send_resolved: true
-            title: '{{ if eq .Status "firing" }}:warning:{{ else }}:white_check_mark:{{ end }} {{ .CommonAnnotations.summary }}'
-            text: '{{ range .Alerts }}{{ .Annotations.description }}{{ "\n" }}{{ end }}'
+            title: '{{ if eq .Status "firing" }}:warning: {{ .CommonAnnotations.summary }}{{ else }}:white_check_mark: Resolved: {{ .CommonAnnotations.summary }}{{ end }}'
+            text: '{{ if eq .Status "firing" }}{{ range .Alerts }}{{ .Annotations.description }}{{ "\n" }}{{ end }}{{ else }}This has cleared and is back to normal. The text of the earlier alert no longer applies.{{ end }}'
     templates:
       - /etc/alertmanager/config/*.tmpl
