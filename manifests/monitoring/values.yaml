@@ -77,6 +77,14 @@ prometheus:
             requests:
               storage: 30Gi
 
+# Cilium replaces kube-proxy in this cluster, so there is no kube-proxy to scrape: drop its scrape target and the
+# KubeProxyDown alert rule (it could never be right).
+kubeProxy:
+  enabled: false
+defaultRules:
+  rules:
+    kubeProxy: false
+
 alertmanager:
   enabled: true
   alertmanagerSpec:
