@@ -1,0 +1,7 @@
+# Falco needs privileged access to the kernel.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: falco
+  labels:
+    pod-security.kubernetes.io/enforce: privileged

@@ -1,0 +1,29 @@
+# Falco runtime security, read by RMM (Cluster > Security > Runtime events). Chart falco 9.2.x, Falcosidekick 0.14.x.
+driver:
+  kind: modern_ebpf
+
+# Log lines appear as they happen.
+tty: true
+
+falco:
+  json_output: true
+  priority: notice
+
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: "1", memory: 1Gi}
+
+falcosidekick:
+  enabled: true
+  # Sends each event to the RMM connector in this cluster. The token is in the Secret rmm-falco-webhook, copied from the
+  # connector's own Secret by the command the connector installer prints; it is not in git.
+  config:
+    webhook:
+      address: "http://rmm-connector-falco.rmm-system.svc:8089/falco"
+    extraEnv:
+      - name: WEBHOOK_CUSTOMHEADERS
+        valueFrom:
+          secretKeyRef: {name: rmm-falco-webhook, key: WEBHOOK_CUSTOMHEADERS, optional: true}
+  serviceMonitor:
+    enabled: true
+    additionalLabels: {release: kube-prometheus-stack}
