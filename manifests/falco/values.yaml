@@ -13,6 +13,15 @@ resources:
   requests: {cpu: 100m, memory: 256Mi}
   limits: {cpu: "1", memory: 1Gi}
 
+# CI runners build and run new binaries as part of every job, so this one rule skips their namespace. It still applies
+# everywhere else, including events that carry no namespace.
+customRules:
+  rmm-exceptions.yaml: |-
+    - rule: Drop and execute new binary in container
+      condition: and not (k8s.ns.name = "arc-runners")
+      override:
+        condition: append
+
 falcosidekick:
   enabled: true
   # Sends each event to the RMM connector in this cluster. The token is in the Secret rmm-falco-webhook, copied from the
