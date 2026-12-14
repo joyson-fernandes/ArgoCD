@@ -277,6 +277,21 @@ spec:
             matchLabels:
               app: rmm
               component: server
+      # Stand-in for the player app download. "Remote control" stays off until this file exists, and the
+      # server image cannot hold the real one (it is built on a Mac). Replace with the signed .dmg before real use.
+      initContainers:
+        - name: player-placeholder
+          image: busybox:1.37
+          command: ["sh", "-c", "echo 'not the player app' > /player/RMM-Remote-Control.dmg"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          volumeMounts:
+            - {name: player, mountPath: /player}
       containers:
         - name: rmm-server
           image: ghcr.io/joyson-fernandes/rmm-server:82ba618
@@ -298,6 +313,8 @@ spec:
                   fieldPath: metadata.name
             - name: RMM_CA_DIR
               value: /etc/rmm/ca
+            - name: RMM_PLAYER_FILE
+              value: /app/player/RMM-Remote-Control.dmg
             - name: RMM_SECRETS_KEY_FILE
               value: /etc/rmm/secrets/secrets.key
             # The NATS client port presents a certificate from the RMM CA.
@@ -483,6 +500,9 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
+            - name: player
+              mountPath: /app/player
+              readOnly: true
         # guacd (Apache Guacamole, Apache-2.0) speaks RDP for the Remote tab. It
         # listens on loopback only, so nothing but the server container can use it.
         - name: guacd
@@ -542,6 +562,8 @@ spec:
         - name: tmp
           emptyDir: {}
         - name: guacd-tmp
+          emptyDir: {}
+        - name: player
           emptyDir: {}
 
 ---
