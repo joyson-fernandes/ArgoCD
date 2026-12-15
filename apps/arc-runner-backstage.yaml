@@ -1,0 +1,111 @@
+# Runner scale set for joyson-fernandes/backstage (production Backstage CI), copied from arc-runner-rmm.yaml
+# (dind + registry mirror + node-local cache) and sized for a Backstage frontend build. One runner at most: past OOM on
+# w03 and the etcd stall. The shared GitHub App (arc-github-app-secret) must be allowed to see the backstage repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-runner-backstage
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/actions/actions-runner-controller-charts
+    chart: gha-runner-scale-set
+    targetRevision: "0.14.2"
+    helm:
+      releaseName: backstage
+      valuesObject:
+        githubConfigUrl: https://github.com/joyson-fernandes/backstage
+        githubConfigSecret: arc-github-app-secret
+        controllerServiceAccount:
+          namespace: arc-systems
+          name: arc-controller-gha-rs-controller
+        runnerScaleSetName: backstage-k8s
+        minRunners: 0
+        maxRunners: 1
+        template:
+          spec:
+            affinity:
+              nodeAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  nodeSelectorTerms:
+                    - matchExpressions:
+                        - key: kubernetes.io/hostname
+                          operator: In
+                          values: ["prod-k8s-w02", "prod-k8s-w03"]
+            initContainers:
+              - name: init-dind-externals
+                image: ghcr.io/actions/actions-runner:latest
+                command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+                volumeMounts:
+                  - name: dind-externals
+                    mountPath: /home/runner/tmpDir
+              - name: ci-cache-perms
+                image: busybox:1.36
+                command: ["sh", "-c", "mkdir -p /ci-cache && chmod 0777 /ci-cache"]
+                volumeMounts:
+                  - name: ci-cache
+                    mountPath: /ci-cache
+              - name: dind
+                image: docker:dind
+                args:
+                  - dockerd
+                  - --host=unix:///var/run/docker.sock
+                  - --group=$(DOCKER_GROUP_GID)
+                  - --registry-mirror=http://registry-mirror.registry-mirror.svc.cluster.local:5000
+                  - --insecure-registry=registry-mirror.registry-mirror.svc.cluster.local:5000
+                env:
+                  - name: DOCKER_GROUP_GID
+                    value: "123"
+                securityContext:
+                  privileged: true
+                restartPolicy: Always
+                startupProbe:
+                  exec:
+                    command: ["docker", "info"]
+                  failureThreshold: 24
+                  periodSeconds: 5
+                resources:
+                  requests: {cpu: "1", memory: 3Gi}      # close to real use: no overcommit (w03 OOM)
+                  limits: {cpu: "2", memory: 4Gi}     # the image build (yarn install + frontend bundle) runs here
+                volumeMounts:
+                  - {name: work, mountPath: /home/runner/_work}
+                  - {name: dind-sock, mountPath: /var/run}
+                  - {name: dind-externals, mountPath: /home/runner/externals}
+                  - {name: ci-cache, mountPath: /ci-cache}
+            containers:
+              - name: runner
+                image: ghcr.io/actions/actions-runner:latest
+                command: ["/home/runner/run.sh"]
+                env:
+                  - name: DOCKER_HOST
+                    value: unix:///var/run/docker.sock
+                resources:
+                  requests: {cpu: "1", memory: 4Gi}
+                  limits: {cpu: "2", memory: 5Gi}     # yarn tsc + jest + lint on a Backstage monorepo
+                volumeMounts:
+                  - {name: work, mountPath: /home/runner/_work}
+                  - {name: dind-sock, mountPath: /var/run}
+                  - {name: ci-cache, mountPath: /ci-cache}
+            volumes:
+              - name: work
+                emptyDir: {}
+              - name: dind-sock
+                emptyDir: {}
+              - name: dind-externals
+                emptyDir: {}
+              - name: ci-cache
+                hostPath:
+                  path: /var/lib/backstage-ci-cache
+                  type: DirectoryOrCreate
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: arc-runners
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
