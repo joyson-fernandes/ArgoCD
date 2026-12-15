@@ -360,6 +360,16 @@ spec:
               value: ":8080"
             - name: RMM_PUBLIC_URL
               value: https://rmm.joysontech.com
+            # --- production Backstage, served by RMM on a sibling host (docs/backstage.md) --------------------
+            # RMM checks the RMM session and view_backstage on every request, strips RMM's credentials and adds a
+            # fresh 60 s EdDSA X-RMM-Identity token per request (contract: docs/backstage-identity-token.md in the
+            # Backstage repo). Key: rmm-backstage-identity-sealedsecret.yaml.
+            - name: RMM_BACKSTAGE_HOST
+              value: backstage.joysontech.com
+            - name: RMM_BACKSTAGE_UPSTREAM
+              value: http://backstage.backstage-prod.svc.cluster.local:7007
+            - name: RMM_BACKSTAGE_IDENTITY_KEY_FILE
+              value: /var/run/secrets/rmm-backstage/private.pem
             - name: RMM_ALLOWED_ORIGINS
               value: https://rmm.joysontech.com
             - name: RMM_SMTP_ADDR
@@ -503,6 +513,9 @@ spec:
             - name: player
               mountPath: /app/player
               readOnly: true
+            - name: backstage-identity
+              mountPath: /var/run/secrets/rmm-backstage
+              readOnly: true
         # guacd (Apache Guacamole, Apache-2.0) speaks RDP for the Remote tab. It
         # listens on loopback only, so nothing but the server container can use it.
         - name: guacd
@@ -565,6 +578,14 @@ spec:
           emptyDir: {}
         - name: player
           emptyDir: {}
+        # RMM's private Ed25519 key for X-RMM-Identity (rmm-backstage-identity-sealedsecret.yaml).
+        - name: backstage-identity
+          secret:
+            secretName: rmm-backstage-identity
+            defaultMode: 0440
+            items:
+              - key: private.pem
+                path: private.pem
 
 ---
 # One copy at a time may be evicted (node drains, cluster upgrades). Works with

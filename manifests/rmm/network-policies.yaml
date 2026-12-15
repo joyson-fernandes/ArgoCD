@@ -119,6 +119,16 @@ spec:
 # before; the pods serve nothing else off loopback) and only 8097 is narrowed.
 # If the console breaks after this syncs, delete this policy: the runner's own
 # policy and the token still protect 8097.
+# Egress to the production Backstage (backstage-prod/backstage:7007): rmm-server pods have no egress policy today,
+# so the connection is already allowed and no rule is added here (a policy with policyTypes [Egress] would deny
+# everything else the server reaches: the database, NATS, agents' relays, AWS, GitHub). The control that matters is
+# the ingress policy in backstage-prod, which admits only these pods. If an egress policy is ever added for
+# app=rmm,component=server, it must include:
+#   - to:
+#       - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: backstage-prod}}
+#         podSelector: {matchLabels: {app: backstage, component: server}}
+#     ports:
+#       - {protocol: TCP, port: 7007}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -1,0 +1,18 @@
+# The production Backstage host, served by the RMM server (docs/backstage.md in the RMM repo). Traefik never routes to
+# Backstage directly: the host goes to rmm-http, and the RMM server checks the RMM session and view_backstage on every
+# request before proxying to backstage.backstage-prod.svc:7007 (the only pods its NetworkPolicy admits). Sync only
+# with an rmm-server image that has the proxy (RMM_BACKSTAGE_HOST set in rmm.yaml): an older server would serve the
+# console on this host. Needs a split-horizon DNS record like rmm.joysontech.com.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: backstage-prod-joysontech-com
+  namespace: rmm
+  labels: {app: rmm, team: platform, env: production}
+spec:
+  secretName: backstage-prod-joysontech-com-tls
+  issuerRef:
+    name: letsencrypt-dns01-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+    - backstage.joysontech.com
