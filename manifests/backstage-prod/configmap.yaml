@@ -1,4 +1,4 @@
-# Non-secret settings. APP_BASE_URL is the sibling host the RMM server serves (backstage-prod.joysontech.com); nothing
+# Non-secret settings. APP_BASE_URL is the sibling host the RMM server serves (backstage.joysontech.com); nothing
 # else routes to this Backstage.
 apiVersion: v1
 kind: ConfigMap
@@ -7,7 +7,7 @@ metadata:
   namespace: backstage-prod
   labels: {app: backstage, team: platform, env: production}
 data:
-  APP_BASE_URL: https://backstage-prod.joysontech.com
+  APP_BASE_URL: https://backstage.joysontech.com
   RMM_CONSOLE_ORIGIN: https://rmm.joysontech.com
   RMM_ISSUER: https://rmm.joysontech.com
   ORGANIZATION_NAME: Joysontech
