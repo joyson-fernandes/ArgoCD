@@ -1,0 +1,29 @@
+# Non-secret settings. APP_BASE_URL is the sibling host the RMM server serves (backstage-prod.joysontech.com); nothing
+# else routes to this Backstage.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-prod
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+data:
+  APP_BASE_URL: https://backstage-prod.joysontech.com
+  RMM_CONSOLE_ORIGIN: https://rmm.joysontech.com
+  RMM_ISSUER: https://rmm.joysontech.com
+  ORGANIZATION_NAME: Joysontech
+  POSTGRES_HOST: backstage-prod-db-rw.backstage-prod.svc
+  POSTGRES_PORT: "5432"
+---
+# RMM's PUBLIC Ed25519 key for the X-RMM-Identity token (not a secret). The private half is the SealedSecret
+# rmm-backstage-identity in the rmm namespace. Contract: docs/backstage-identity-token.md in joyson-fernandes/backstage.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-prod-rmm-identity
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+data:
+  public.pem: |
+    -----BEGIN PUBLIC KEY-----
+    MCowBQYDK2VwAyEAcMGZnfblEtxkhJPmKEzJiFZX4USPm3kJEHtGtTR3U/E=
+    -----END PUBLIC KEY-----

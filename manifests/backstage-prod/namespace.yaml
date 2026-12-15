@@ -1,0 +1,12 @@
+# Production Backstage. Separate from namespace "backstage" (the dev VM's database
+# and ingress), so dev and production never share a database or a network policy.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backstage-prod
+  labels:
+    app: backstage
+    team: platform
+    env: production
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
