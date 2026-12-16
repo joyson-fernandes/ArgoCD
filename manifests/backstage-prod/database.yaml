@@ -1,6 +1,6 @@
 # Production database: its own CNPG cluster, empty at start. No LoadBalancer (only the Backstage pod reaches it)
 # and no CREATEDB: Backstage runs with backend.database.pluginDivisionMode: schema (one schema per plugin in one database).
-# Offsite backups: same "comes later (R2)" status as rmm-db.
+# Offsite backups: backup.yaml (nightly, encrypted, to S3).
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

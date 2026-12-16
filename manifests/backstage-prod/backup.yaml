@@ -1,0 +1,158 @@
+# Nightly offsite copy of the Backstage database to S3 (aws/backstage-backup-bucket.yaml, 30-day retention).
+# Each dump is encrypted to the certificate below; the private key is NOT in the cluster.
+# Restore: download the object with an admin login, then
+#   openssl cms -decrypt -binary -inform DER -inkey key.pem -in X.dump.cms -out X.dump && pg_restore -d backstage X.dump
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-backup-cert
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backstage-backup
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+spec:
+  schedule: "45 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: {app: backstage, component: backup, team: platform, env: production}
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  cd /work
+                  rm -f ./*
+                  name="backstage-$(date -u +%Y%m%d-%H%M%S).dump.cms"
+                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc "$DB_NAME" \
+                    | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$name" /cert/cert.pem
+                  openssl dgst -md5 -binary "$name" | base64 > md5
+                  sha256sum "$name" | cut -d' ' -f1 > sha256
+                  ls -l
+              env:
+                - {name: DB_HOST, valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: host}}}
+                - {name: DB_USER, valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: username}}}
+                - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: password}}}
+                - {name: DB_NAME, valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: dbname}}}
+              volumeMounts:
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 256Mi}
+          containers:
+            - name: upload
+              image: curlimages/curl:8.11.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  f=$(ls backstage-*.dump.cms)
+                  curl -sSf --retry 3 --aws-sigv4 "aws:amz:eu-west-2:s3" -u "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+                    -H "Content-MD5: $(cat md5)" -H "x-amz-content-sha256: $(cat sha256)" \
+                    -T "$f" "https://joysontech-backstage-db-061051257340.s3.eu-west-2.amazonaws.com/backstage/$f"
+                  echo "uploaded $f"
+              env:
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: backstage-backup, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: backstage-backup, key: AWS_SECRET_ACCESS_KEY}}}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 50m, memory: 32Mi}
+                limits: {memory: 128Mi}
+          volumes:
+            - name: cert
+              configMap: {name: backstage-backup-cert}
+            - name: work
+              emptyDir: {sizeLimit: 1Gi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backstage-backup
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+spec:
+  podSelector:
+    matchLabels: {app: backstage, component: backup}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {cnpg.io/cluster: backstage-prod-db}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
