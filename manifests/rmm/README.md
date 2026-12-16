@@ -8,12 +8,9 @@ value is left. An encrypted copy also goes offsite (below).
 ## Offsite backup (S3)
 
 `offsite-backup.yaml` (03:15) uploads to `s3://joysontech-rmm-db-offsite-061051257340/rmm/`, kept 30 days
-(`aws/db-backup-bucket.yaml`, stack `rmm-db-offsite-bucket`). The private key is not in the cluster; it is in the
-owner's password manager. It opens the certificate authority and the stored-secrets key, so treat it accordingly.
+(`aws/db-backup-bucket.yaml`, stack `rmm-db-offsite-bucket`). Each file holds `rmm` (installers included),
+`rmm_agents`, the certificate authority and the stored-secrets key. `manifests/key-backup` (03:30) adds the
+sealed-secrets keys and all `rmm`/`rmm-signing` secrets, the agent signing key among them.
 
-    openssl cms -decrypt -binary -inform DER -inkey key.pem -in X.tar.cms | tar -x   # state.tar and rmm.dump
-    pg_restore --no-owner -d rmm rmm.dump
-
-The rows of `agent_release_files` (the installers) are left out: publish the current release again after a restore.
-That needs the agent signing key (`rmm-signing/agent-signing-key`), which is NOT in any offsite copy, and neither is
-the sealed-secrets key that opens the sealed secrets in this repository.
+The private key is not in the cluster: the owner's password manager, and a passphrase-locked copy in
+`s3://joysontech-recovery-key-061051257340/`. Full steps: `docs/restore-from-nothing.md` in the rmm repository.
