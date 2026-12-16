@@ -41,6 +41,8 @@ spec:
             # GitHub App joysontech-backstage (catalog discovery, githubOrg, scaffolder): GITHUB_APP_ID,
             # GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET, GITHUB_APP_PRIVATE_KEY, GITHUB_APP_WEBHOOK_SECRET.
             - secretRef: {name: backstage-prod-github}
+            # GitHub OAuth App "Joysontech Backstage" (per-user GitHub token for plugins): AUTH_GITHUB_CLIENT_ID and _SECRET.
+            - secretRef: {name: backstage-prod-github-oauth}
           env:
             - name: POSTGRES_USER
               valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: username}}
