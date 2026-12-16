@@ -51,6 +51,8 @@ spec:
             - secretRef: {name: backstage-prod-argocd}
             # The AI assistant's model provider: OPENROUTER_API_KEY.
             - secretRef: {name: backstage-prod-assistants}
+            # Read-only token for the README card (file contents of the app repositories): GITHUB_README_TOKEN.
+            - secretRef: {name: backstage-prod-github-readme}
           env:
             - name: POSTGRES_USER
               valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: username}}
