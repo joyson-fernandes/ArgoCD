@@ -57,9 +57,10 @@ spec:
   resources:
     requests:
       cpu: 100m
-      memory: 256Mi
-    limits:
       memory: 512Mi
+    limits:
+      # 512Mi was too little for a full dump (the primary was OOM-killed on 2026-12-16).
+      memory: 1Gi
 
 ---
 # PgBouncer in front of rmm-db for request traffic. Transaction pooling; pgx's
