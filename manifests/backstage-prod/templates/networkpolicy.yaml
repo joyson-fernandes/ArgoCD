@@ -73,3 +73,26 @@ spec:
       ports:
         - {protocol: TCP, port: 8000}
         - {protocol: TCP, port: 5432}
+---
+# Firing alerts card: Backstage may read Alertmanager's alert list and nothing else (no silences, no posting).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backstage-read-alerts
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+spec:
+  endpointSelector:
+    matchLabels: {app: backstage, component: server}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - {port: "9093", protocol: TCP}
+          rules:
+            http:
+              - method: GET
+                path: "/api/v2/alerts(\\?.*)?"
