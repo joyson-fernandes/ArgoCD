@@ -30,7 +30,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: backstage
-          image: ghcr.io/joyson-fernandes/backstage:44c534c
+          image: ghcr.io/joyson-fernandes/backstage:181f857
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 7007, protocol: TCP}
