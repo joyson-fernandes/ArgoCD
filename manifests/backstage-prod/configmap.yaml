@@ -27,3 +27,5 @@ data:
     -----BEGIN PUBLIC KEY-----
     MCowBQYDK2VwAyEAcMGZnfblEtxkhJPmKEzJiFZX4USPm3kJEHtGtTR3U/E=
     -----END PUBLIC KEY-----
+  # Only this RMM account may sign in to Backstage (auth.providers.rmm.allowedTenants).
+  RMM_ALLOWED_TENANT: "aa914f3a-1ac8-48a5-b108-62249fe0064c"
