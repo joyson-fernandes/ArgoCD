@@ -47,6 +47,8 @@ spec:
             - secretRef: {name: backstage-prod-techdocs}
             # Token of the read-only Argo CD account "backstage": ARGOCD_AUTH_TOKEN.
             - secretRef: {name: backstage-prod-argocd}
+            # The AI assistant's model provider: OPENROUTER_API_KEY.
+            - secretRef: {name: backstage-prod-assistants}
           env:
             - name: POSTGRES_USER
               valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: username}}
