@@ -1,0 +1,369 @@
+# TechDocs storage (stack techdocs): each repo's CI publishes its own folder through GitHub OIDC (no stored keys);
+# Backstage reads with the user techdocs-reader. Add a repo by copying one role block and changing three names.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: TechDocs bucket, the Backstage read-only user and one publish role per repository
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: joysontech-techdocs-061051257340
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      Tags:
+        - {Key: app, Value: backstage}
+
+  Reader:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: techdocs-reader
+      Policies:
+        - PolicyName: read-techdocs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - {Effect: Allow, Action: "s3:GetObject", Resource: !Sub "${Bucket.Arn}/*"}
+
+  PublishRmm:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-rmm
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/rmm:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/rmm/*"
+
+  PublishBackstage:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-backstage
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/backstage:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/backstage/*"
+
+  PublishOutpost:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-outpost
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/outpost:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/outpost/*"
+
+  PublishPortfolio:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-portfolio
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/portfolio-website-v2:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/portfolio/*"
+
+  PublishInterviewPrep:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-interview-prep
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/interview-prep:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/interview-prep/*"
+
+  PublishHomelabGuides:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-homelab-guides
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/homelab-guides:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/homelab-guides/*"
+
+  PublishMonitorControl:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-monitor-control
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/monitor-control:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/monitor-control/*"
+
+  PublishPracticeExamsQuiz:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-practice-exams-quiz
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/practice-exams-quiz:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/practice-exams-quiz/*"
+
+  PublishPracticeexamsAccess:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-practiceexams-access
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/practiceexams-access:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/practiceexams-access/*"
+
+  PublishCkaExamSim:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-cka-exam-sim
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/cka-exam-sim:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/cka-exam-sim/*"
+
+  PublishCkadExamSim:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-ckad-exam-sim
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/ckad-exam-sim:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/ckad-exam-sim/*"
+
+  PublishCksExamSim:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-cks-exam-sim
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/cks-exam-sim:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/cks-exam-sim/*"
+
+  PublishLfcsExamSim:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-lfcs-exam-sim
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/lfcs-exam-sim:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/lfcs-exam-sim/*"
+
+  PublishIcaExamSim:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: techdocs-publish-ica-exam-sim
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/ica-exam-sim:ref:refs/heads/main"
+      Policies:
+        - PolicyName: publish-own-docs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn}
+              - Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+                Resource: !Sub "${Bucket.Arn}/default/component/ica-exam-sim/*"
