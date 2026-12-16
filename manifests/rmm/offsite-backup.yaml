@@ -1,7 +1,6 @@
 # Offsite copy of the nightly RMM backup to S3 (aws/db-backup-bucket.yaml, stack rmm-db-offsite-bucket, 30 days).
-# Same contents as rmm-backup (state.tar with the CA and stored-secrets key, plus rmm.dump) EXCEPT the rows of
-# agent_release_files (4 GB of signed installers, also kept in ~/rmm-releases on the release Mac): dumping them
-# from the 512 MiB primary got it OOM-killed. After a restore, publish the current release again.
+# Same contents as rmm-backup (state.tar with the CA and stored-secrets key, plus rmm.dump), and also
+# rmm_agents.dump (the AI agent runner's database). Secrets and cluster keys: manifests/key-backup.
 # Encrypted to the certificate below; the private key is NOT in the cluster.
 # Restore: download with an admin login, then
 #   openssl cms -decrypt -binary -inform DER -inkey key.pem -in X.tar.cms | tar -x
@@ -83,17 +82,20 @@ spec:
                   cp /keys/secrets/secrets.key state/secrets.key
                   tar -C state -cf state.tar ca secrets.key
                   rm -rf state
-                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc --exclude-table-data=agent_release_files "$DB_NAME" > rmm.dump
-                  tar -cf - state.tar rmm.dump \
+                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc "$DB_NAME" > rmm.dump
+                  PGPASSWORD="$AGENTS_PASSWORD" pg_dump -h "$DB_HOST" -U "$AGENTS_USER" -Fc rmm_agents > rmm_agents.dump
+                  tar -cf - state.tar rmm.dump rmm_agents.dump \
                     | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER \
                         -out "rmm-backup-$(date -u +%Y%m%d-%H%M%S).tar.cms" /cert/cert.pem
-                  rm -f state.tar rmm.dump
+                  rm -f state.tar rmm.dump rmm_agents.dump
                   ls -l
               env:
                 - {name: DB_HOST, valueFrom: {secretKeyRef: {name: rmm-db-app, key: host}}}
                 - {name: DB_USER, valueFrom: {secretKeyRef: {name: rmm-db-app, key: username}}}
                 - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: rmm-db-app, key: password}}}
                 - {name: DB_NAME, valueFrom: {secretKeyRef: {name: rmm-db-app, key: dbname}}}
+                - {name: AGENTS_USER, valueFrom: {secretKeyRef: {name: rmm-agent-runner-db, key: username}}}
+                - {name: AGENTS_PASSWORD, valueFrom: {secretKeyRef: {name: rmm-agent-runner-db, key: password}}}
               volumeMounts:
                 - {name: ca, mountPath: /keys/ca, readOnly: true}
                 - {name: secrets-key, mountPath: /keys/secrets, readOnly: true}

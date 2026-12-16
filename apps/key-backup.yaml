@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: key-backup
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+    targetRevision: main
+    path: manifests/key-backup
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: key-backup
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
