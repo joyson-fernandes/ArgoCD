@@ -1,5 +1,6 @@
 # TechDocs storage (stack techdocs): each repo's CI publishes its own folder through GitHub OIDC (no stored keys);
-# Backstage reads with the user techdocs-reader. Add a repo by copying one role block and changing three names.
+# Backstage reads with the user techdocs-reader. Add a repo by copying one role block. The sub value comes from
+# gh api repos/<owner>/<repo>/actions/oidc/customization/sub (sub_claim_prefix) plus :ref:refs/heads/main.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: TechDocs bucket, the Backstage read-only user and one publish role per repository
 
@@ -45,7 +46,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/rmm:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/rmm@1452982964:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -69,7 +70,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/backstage:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/backstage@1489637607:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -165,7 +166,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/homelab-guides:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/homelab-guides@1366623780:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -189,7 +190,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/monitor-control:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/monitor-control@1488678687:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -213,7 +214,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/practice-exams-quiz:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/practice-exams-quiz@1367345529:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -237,7 +238,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/practiceexams-access:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/practiceexams-access@1369040671:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -261,7 +262,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/cka-exam-sim:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/cka-exam-sim@1367274023:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -285,7 +286,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/ckad-exam-sim:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/ckad-exam-sim@1367297731:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -309,7 +310,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/cks-exam-sim:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/cks-exam-sim@1367322195:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -333,7 +334,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/lfcs-exam-sim:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/lfcs-exam-sim@1367225909:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
@@ -357,7 +358,7 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes/ica-exam-sim:ref:refs/heads/main"
+                "token.actions.githubusercontent.com:sub": "repo:joyson-fernandes@182232711/ica-exam-sim@1366785703:ref:refs/heads/main"
       Policies:
         - PolicyName: publish-own-docs
           PolicyDocument:
