@@ -50,7 +50,7 @@ spec:
       app: rmm-db
       team: platform
       env: production
-  # Offsite database backups come later (R2 bucket).
+  # Backups: the rmm-backup CronJob (NAS) and offsite-backup.yaml (S3).
   storage:
     storageClass: local-path
     size: 5Gi
@@ -1099,7 +1099,7 @@ spec:
 # and the database to off-cluster object storage (30-day retention). In cluster
 # mode the keys come from their Secrets, not from /data. The archive layout
 # (state.tar with ca/ and secrets.key, plus rmm.dump) is unchanged, so the
-# restore procedure is too. Offsite database backups come later (R2 bucket).
+# restore procedure is too. The offsite copy is offsite-backup.yaml.
 apiVersion: batch/v1
 kind: CronJob
 metadata:

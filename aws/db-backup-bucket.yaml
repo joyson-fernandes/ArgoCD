@@ -1,12 +1,21 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Offsite copies of the production Backstage database. Objects are encrypted before upload; the in-cluster user can
-  only add objects (no read, list or delete).
+  Offsite copies of a homelab database (stacks backstage-backup-bucket with the defaults, rmm-db-offsite-bucket).
+  Objects are encrypted before upload; the in-cluster user can only add objects (no read, list or delete).
 
 Parameters:
   BucketName:
     Type: String
     Default: joysontech-backstage-db-061051257340
+  UserName:
+    Type: String
+    Default: backstage-db-backup
+  Prefix:
+    Type: String
+    Default: backstage
+  App:
+    Type: String
+    Default: backstage
 
 Resources:
   Bucket:
@@ -44,7 +53,7 @@ Resources:
             NoncurrentVersionExpiration:
               NoncurrentDays: 14
       Tags:
-        - {Key: app, Value: backstage}
+        - {Key: app, Value: !Ref App}
 
   BucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -67,7 +76,7 @@ Resources:
   Uploader:
     Type: AWS::IAM::User
     Properties:
-      UserName: backstage-db-backup
+      UserName: !Ref UserName
       Policies:
         - PolicyName: put-backups
           PolicyDocument:
@@ -75,6 +84,6 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: s3:PutObject
-                Resource: !Sub "${Bucket.Arn}/backstage/*"
+                Resource: !Sub "${Bucket.Arn}/${Prefix}/*"
       Tags:
-        - {Key: app, Value: backstage}
+        - {Key: app, Value: !Ref App}

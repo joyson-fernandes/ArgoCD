@@ -1,0 +1,180 @@
+# Offsite copy of the nightly RMM backup to S3 (aws/db-backup-bucket.yaml, stack rmm-db-offsite-bucket, 30 days).
+# Same contents as rmm-backup (state.tar with the CA and stored-secrets key, plus rmm.dump), encrypted to the
+# certificate below; the private key is NOT in the cluster.
+# Restore: download with an admin login, then
+#   openssl cms -decrypt -binary -inform DER -inkey key.pem -in X.tar.cms | tar -x
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rmm-offsite-backup-cert
+  namespace: rmm
+  labels: {app: rmm-db-offsite, team: platform, env: production}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rmm-offsite-backup
+  namespace: rmm
+  labels: {app: rmm-db-offsite, team: platform, env: production}
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      template:
+        metadata:
+          labels: {app: rmm-db-offsite, team: platform, env: production}
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: bundle
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  cd /work
+                  rm -rf ./*
+                  mkdir -p state/ca
+                  cp /keys/ca/ca.crt /keys/ca/ca.key state/ca/
+                  cp /keys/secrets/secrets.key state/secrets.key
+                  tar -C state -cf state.tar ca secrets.key
+                  rm -rf state
+                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc "$DB_NAME" > rmm.dump
+                  tar -cf - state.tar rmm.dump \
+                    | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER \
+                        -out "rmm-backup-$(date -u +%Y%m%d-%H%M%S).tar.cms" /cert/cert.pem
+                  rm -f state.tar rmm.dump
+                  ls -l
+              env:
+                - {name: DB_HOST, valueFrom: {secretKeyRef: {name: rmm-db-app, key: host}}}
+                - {name: DB_USER, valueFrom: {secretKeyRef: {name: rmm-db-app, key: username}}}
+                - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: rmm-db-app, key: password}}}
+                - {name: DB_NAME, valueFrom: {secretKeyRef: {name: rmm-db-app, key: dbname}}}
+              volumeMounts:
+                - {name: ca, mountPath: /keys/ca, readOnly: true}
+                - {name: secrets-key, mountPath: /keys/secrets, readOnly: true}
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+          containers:
+            # The AWS CLI splits large files into parts, so the backup may grow past S3's 5 GB single upload.
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  for f in rmm-backup-*.tar.cms; do
+                    aws s3 cp --only-show-errors "$f" "s3://joysontech-rmm-db-offsite-061051257340/rmm/$f"
+                    echo "uploaded $f"
+                  done
+              env:
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: rmm-offsite-backup, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: rmm-offsite-backup, key: AWS_SECRET_ACCESS_KEY}}}
+                - {name: AWS_REGION, value: eu-west-2}
+                - {name: HOME, value: /tmp}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+          volumes:
+            - name: ca
+              secret:
+                secretName: rmm-ca
+                defaultMode: 0440
+                items:
+                  - {key: tls.crt, path: ca.crt}
+                  - {key: tls.key, path: ca.key}
+            - name: secrets-key
+              secret: {secretName: rmm-secrets-key, defaultMode: 0440}
+            - name: cert
+              configMap: {name: rmm-offsite-backup-cert}
+            - name: work
+              emptyDir: {sizeLimit: 20Gi}
+            - name: tmp
+              emptyDir: {sizeLimit: 100Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rmm-offsite-backup
+  namespace: rmm
+  labels: {app: rmm-db-offsite, team: platform, env: production}
+spec:
+  podSelector:
+    matchLabels: {app: rmm-db-offsite}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {cnpg.io/cluster: rmm-db}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
