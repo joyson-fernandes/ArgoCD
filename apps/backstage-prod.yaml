@@ -9,10 +9,16 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/joyson-fernandes/ArgoCD.git
-    targetRevision: HEAD
-    path: manifests/backstage-prod
+  sources:
+    - repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+      targetRevision: HEAD
+      path: manifests/backstage-prod
+      helm:
+        releaseName: backstage-prod
+        valueFiles: [$deploy/values.yaml]
+    - repoURL: git@github.com:joyson-fernandes/backstage-deploy.git
+      targetRevision: main
+      ref: deploy
   destination:
     server: https://kubernetes.default.svc
     namespace: backstage-prod

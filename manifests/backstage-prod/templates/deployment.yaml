@@ -30,7 +30,9 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: backstage
-          image: ghcr.io/joyson-fernandes/backstage:181f857
+          {{- $tag := required "tag must be set" .Values.tag | toString }}
+          {{- if not (regexMatch "^[0-9a-f]{7}$" $tag) }}{{ fail "tag must be a 7 character commit id" }}{{ end }}
+          image: "ghcr.io/joyson-fernandes/backstage:{{ $tag }}"
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 7007, protocol: TCP}

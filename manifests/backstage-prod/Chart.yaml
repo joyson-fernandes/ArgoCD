@@ -1,0 +1,5 @@
+# The manifests are plain files; the chart exists only so the image tag can come from the backstage-deploy repository
+# (apps/backstage-prod.yaml), which Backstage CI can write to. It cannot write here.
+apiVersion: v2
+name: backstage-prod
+version: 1.0.0

@@ -6,6 +6,8 @@ kind: Cluster
 metadata:
   name: backstage-prod-db
   namespace: backstage-prod
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
   labels:
     app: backstage
     team: platform
