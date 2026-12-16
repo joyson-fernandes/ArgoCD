@@ -1,0 +1,54 @@
+# What the Kubernetes and Kyverno tabs in Backstage can read. Read only, and on purpose without Secrets, ConfigMaps,
+# pods/exec and nodes/proxy. Pod logs and pod settings are included: only Backstage administrators can open these tabs.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backstage
+  namespace: backstage-prod
+  labels: {app: backstage, team: platform, env: production}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: backstage-read
+  labels: {app: backstage, team: platform, env: production}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, events, limitranges, resourcequotas, namespaces]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [wgpolicyk8s.io]
+    resources: [policyreports]
+    verbs: [get, list]
+  - apiGroups: [kyverno.io]
+    resources: [policies, clusterpolicies]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: backstage-read
+  labels: {app: backstage, team: platform, env: production}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: backstage-read
+subjects:
+  - kind: ServiceAccount
+    name: backstage
+    namespace: backstage-prod
