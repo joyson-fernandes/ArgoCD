@@ -1,6 +1,8 @@
 # Offsite copy of the nightly RMM backup to S3 (aws/db-backup-bucket.yaml, stack rmm-db-offsite-bucket, 30 days).
-# Same contents as rmm-backup (state.tar with the CA and stored-secrets key, plus rmm.dump), encrypted to the
-# certificate below; the private key is NOT in the cluster.
+# Same contents as rmm-backup (state.tar with the CA and stored-secrets key, plus rmm.dump) EXCEPT the rows of
+# agent_release_files (4 GB of signed installers, also kept in ~/rmm-releases on the release Mac): dumping them
+# from the 512 MiB primary got it OOM-killed. After a restore, publish the current release again.
+# Encrypted to the certificate below; the private key is NOT in the cluster.
 # Restore: download with an admin login, then
 #   openssl cms -decrypt -binary -inform DER -inkey key.pem -in X.tar.cms | tar -x
 apiVersion: v1
@@ -81,7 +83,7 @@ spec:
                   cp /keys/secrets/secrets.key state/secrets.key
                   tar -C state -cf state.tar ca secrets.key
                   rm -rf state
-                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc "$DB_NAME" > rmm.dump
+                  PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USER" -Fc --exclude-table-data=agent_release_files "$DB_NAME" > rmm.dump
                   tar -cf - state.tar rmm.dump \
                     | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER \
                         -out "rmm-backup-$(date -u +%Y%m%d-%H%M%S).tar.cms" /cert/cert.pem
