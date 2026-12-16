@@ -33,6 +33,14 @@ spec:
             matchLabels: {cnpg.io/cluster: backstage-prod-db}
       ports:
         - {protocol: TCP, port: 5432}
+    # Argo CD's API, for the Argo CD cards (read-only account).
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: argocd}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: argocd-server}
+      ports:
+        - {protocol: TCP, port: 8080}
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

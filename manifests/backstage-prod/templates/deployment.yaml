@@ -45,6 +45,8 @@ spec:
             - secretRef: {name: backstage-prod-github-oauth}
             # Read-only key for the TechDocs bucket (stack aws/techdocs.yaml): TECHDOCS_AWS_ACCESS_KEY_ID and _SECRET_ACCESS_KEY.
             - secretRef: {name: backstage-prod-techdocs}
+            # Token of the read-only Argo CD account "backstage": ARGOCD_AUTH_TOKEN.
+            - secretRef: {name: backstage-prod-argocd}
           env:
             - name: POSTGRES_USER
               valueFrom: {secretKeyRef: {name: backstage-prod-db-app, key: username}}
