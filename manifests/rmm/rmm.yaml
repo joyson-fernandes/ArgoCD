@@ -404,6 +404,9 @@ spec:
               value: 10.244.0.0/16
             - name: RMM_ENABLE_SHELL
               value: "true"
+            # Remote control of a Mac (the agent carries its own screen app); a Mac agent without it is refused.
+            - name: RMM_MAC_REMOTE_CONTROL
+              value: "true"
             - name: RMM_GUACD_ADDR
               value: "127.0.0.1:4822"
             # Wazuh integration: refuse the pod and service ranges so a connection address cannot reach in-cluster services.
