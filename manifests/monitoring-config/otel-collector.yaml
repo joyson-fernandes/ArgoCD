@@ -22,6 +22,9 @@ data:
         metrics_flush_interval: 15s
         aggregation_cardinality_limit: 2000
         metrics_expiration: 1h
+        # Keeps dev and production apart; apps set this in OTEL_RESOURCE_ATTRIBUTES.
+        dimensions:
+          - {name: deployment.environment.name, default: production}
     exporters:
       otlp_http/tempo:
         endpoint: http://tempo.monitoring.svc.cluster.local:4318
@@ -53,6 +56,7 @@ spec:
   template:
     metadata:
       labels: {app: otel-collector, team: platform, env: production}
+      annotations: {config-revision: "2"}
     spec:
       automountServiceAccountToken: false
       securityContext:

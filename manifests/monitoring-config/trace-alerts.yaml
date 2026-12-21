@@ -14,12 +14,12 @@ spec:
         - alert: TraceErrorRate
           expr: |
             (
-              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[5m]))
+              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", deployment_environment_name="production", status_code="STATUS_CODE_ERROR"}[5m]))
               /
-              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER"}[5m]))
+              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", deployment_environment_name="production"}[5m]))
             ) > 0.05
             and
-            sum by (service_name, span_name) (increase(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[10m])) > 5
+            sum by (service_name, span_name) (increase(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", deployment_environment_name="production", status_code="STATUS_CODE_ERROR"}[10m])) > 5
           for: 5m
           labels:
             severity: warning
