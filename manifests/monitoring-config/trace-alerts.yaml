@@ -1,0 +1,38 @@
+# Errors seen in traces, per service and route. Counts come from otel-collector's spanmetrics. notify=slack routes
+# them to Slack (alertmanager.config in manifests/monitoring/values.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trace-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: trace-errors
+      rules:
+        - alert: TraceErrorRate
+          expr: |
+            (
+              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[5m]))
+              /
+              sum by (service_name, span_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER"}[5m]))
+            ) > 0.05
+            and
+            sum by (service_name, span_name) (increase(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[10m])) > 5
+          for: 5m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "{{ $labels.service_name }} is returning errors on {{ $labels.span_name }}"
+            description: "{{ $value | humanizePercentage }} of requests failed over the last 5 minutes. In Grafana Explore (Tempo) search: { resource.service.name=\"{{ $labels.service_name }}\" && status=error }"
+        - alert: TraceCollectorDown
+          expr: absent(up{job="otel-collector"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+            notify: slack
+          annotations:
+            summary: "The trace collector is down, so traces and error alerts are not being recorded"
+            description: "Check `kubectl -n monitoring get pods -l app=otel-collector` and its logs."
