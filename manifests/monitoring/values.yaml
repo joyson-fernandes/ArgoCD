@@ -40,6 +40,12 @@ grafana:
       url: http://loki.loki.svc.cluster.local:3100
       isDefault: false
       editable: false
+    - name: Tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.monitoring.svc.cluster.local:3200
+      isDefault: false
+      editable: false
 
 prometheus:
   enabled: true
