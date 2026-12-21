@@ -113,12 +113,8 @@ spec:
           port: 5432
 
 ---
-# The server's agent listener (8097) is for the AI agent runner only. A policy
-# that selects the server pods isolates ALL their ingress, so the web port keeps
-# its old openness (Traefik, kubelet probes and the cluster reach 8080 as
-# before; the pods serve nothing else off loopback) and only 8097 is narrowed.
-# If the console breaks after this syncs, delete this policy: the runner's own
-# policy and the token still protect 8097.
+# The server's ports: 8080 (web) is for Traefik only and 8097 (agent listener) for the AI agent runner only.
+# If the console breaks after a change here, revert the commit: the policy before it left 8080 open.
 # Egress to the production Backstage (backstage-prod/backstage:7007): rmm-server pods have no egress policy today,
 # so the connection is already allowed and no rule is added here (a policy with policyTypes [Egress] would deny
 # everything else the server reaches: the database, NATS, agents' relays, AWS, GitHub). The control that matters is
@@ -145,7 +141,18 @@ spec:
       component: server
   policyTypes: [Ingress]
   ingress:
-    - ports:
+    # The web port: only Traefik (console, enroll, Backstage and forward-host requests all come through it). The server
+    # believes X-Forwarded-For from the pod network, so nothing else may reach it, or a pod could claim any address and
+    # pass the allowed-addresses list. Kubelet probes come from the node ("host"), which Cilium always admits.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+              app.kubernetes.io/instance: traefik-traefik
+      ports:
         - protocol: TCP
           port: 8080
     - from:
