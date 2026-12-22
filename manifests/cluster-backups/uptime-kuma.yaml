@@ -1,0 +1,203 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cluster-backup-cert, namespace: uptime-kuma, labels: {app: cluster-backup, team: platform, env: production}}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cluster-backup-aws
+  namespace: uptime-kuma
+spec:
+  encryptedData:
+    AWS_ACCESS_KEY_ID: AgAJOHU5x1k2nCgaz9gCQxYW/P4QMANXHiXJyB80Jz5RSMuMLyC/uP0WPKOK+3qxKPursliCNT123gIs5mAcjZeU9WuAdYp4tfo/JguswcavfQgCSl82/8xW1IYhYyjusUYUlSCRwupaDJ1j3QKHG2+9oIdN30toBk2SccSOKASRLTIbtHRFjrHJatwDNy/vicH8WeIor8vnThHXavg8IUNFWeQ8HriUo4yiSBQN30YXVJdGJhJJg4nk0NldaBXV2G7enxzcvP445ChnbhWdGYiRb5ALlPkI/BxnfcobcTw9xkh8l637anK5RNLIEMf4c2R1b+8rWjlN233ZB7m/+yEjuIm25ckK1/SawgXtZSfkZd/0zjGyMp2BK6GjSR1iQDgdr6VGSuUmb2TLDuy/JtZfenBjgSWhcWUO6T5ZYLErdypq/BRUK9vz1CMCs7vqlUPAzVjTtRAED/54m0fDXnUZWMI5RGops2QQ6xsm3P634ZyEfDTIMH9UQLd7p65VIphowcvbzOMJIMUg7IqrZUWzgKAexw4hn2wS400koXUMVS82wVV/REIx0m1K/AmUHK0n9X7H/b4RDep32rrk8sa/zvM2sDfwTUR+1kB+gESPdeqdiPe/aAMA0kkGqqHIXUw01bENtHiOwJZ9VRVcNvvAayBPALRgHCnicTgzts2uyemJMEbLcep4LmCa6CRiVJFTyYHn85mzC5F2PBSc5iJjNcTVfg==
+    AWS_SECRET_ACCESS_KEY: AgCUiA80foV49AU/1UC7kTbMDsBE1FjW3NIL81SN5qElMDJxEVpYxHHR7mrXCv4c2jyor/kPSdALX7GuoxZAlOGlS1MJiU4WWcYPoRmuELYF6JF7O3/wmzcX+Cmq6Y6cRR+ycA37s8i3pHAzbJnJftqiFZiq4ckaqjYoDXLes7xrqg240euo9mzk8+K9b2AsETQ3cyPr8QMRobVrZ0N/M8Y+e581HAl7j30oHepObTC91sApfLe7CBUce1HLrY6KoVzMBfqsA3C/7xmtwXk03xba/Pqdv8a0epCw21yDjKPE2Ax/HhYGfU2xBMrJSzhVa2AEUKgHM5cGPTgQZ/tff8xMUwec9dNMhG8pfdsmC7MO++3ZtkS+kZpAFR5mx6l3QFZOZr802bRUD4KBNcJP4QZ6eoqC5Bli8nSsbnCuOjsMC8zWtykkk2ZUk0CvTzwVfxqxR8yN7yGiRRB2s0JMCfYfdoQi/F5F5kjYVqEeRYbQc5FrYZ5I2sf5tHxGRUxZ6EHEKMFBD4LXVtGgwXx9iavKBNshhdYUH8JbWi7okZrSVouWg8gRRQA399xwtRpeLXTpYIX+rZvLALovuK7Uk6IUotVOi3UpQ0WTZo55Yya6w6jJJzqISl60EKJhFraMzLHlvxyCQ0SX2obCX6DrnV9P1PD9FjydqIDxlLtReMva7081H2hGSdfxleXfC7rZz+czDrGh86ejTPNHTs5HKxYx3eCbLTPg+zfUkM5wVvT/Ewq7dlojNEuA
+  template:
+    metadata:
+      name: cluster-backup-aws
+      namespace: uptime-kuma
+    type: Opaque
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uptime-kuma-offsite-backup
+  namespace: uptime-kuma
+  labels: {app: cluster-backup, team: platform, env: production}
+spec:
+  schedule: "40 3 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: cluster-backup, team: platform, env: production}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: copy
+              image: python:3.13-slim
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  mkdir -p /tmp/copy
+                  python3 - <<'PY'
+                  import os, shutil, sqlite3, sys, time
+                  SRC, OUT, TMP = "/data", "/plain", "/tmp/copy"
+                  dbs = [f for f in sorted(os.listdir(SRC)) if f.endswith((".db", ".sqlite", ".sqlite3"))]
+                  if not dbs:
+                      sys.exit("no database file found in the volume")
+                  for name in dbs:
+                      for attempt in range(1, 4):
+                          shutil.rmtree(TMP, ignore_errors=True)
+                          os.makedirs(TMP)
+                          for suffix in ("", "-wal"):  # database first, then its write-ahead log
+                              p = os.path.join(SRC, name + suffix)
+                              if os.path.exists(p):
+                                  shutil.copy(p, os.path.join(TMP, name + suffix))
+                          try:
+                              src = sqlite3.connect(os.path.join(TMP, name))
+                              res = src.execute("PRAGMA integrity_check").fetchone()[0]
+                              if res != "ok":
+                                  raise RuntimeError("integrity_check: " + res)
+                              dst = sqlite3.connect(os.path.join(OUT, name))
+                              src.backup(dst)
+                              dst.close()
+                              src.close()
+                              chk = sqlite3.connect(os.path.join(OUT, name))
+                              tables = chk.execute("select count(*) from sqlite_master where type='table'").fetchone()[0]
+                              chk.close()
+                              if tables < 1:
+                                  raise RuntimeError("no tables in the copy")
+                              print(name, "ok,", tables, "tables")
+                              break
+                          except Exception as e:
+                              print("attempt", attempt, name, e)
+                              if os.path.exists(os.path.join(OUT, name)):
+                                  os.remove(os.path.join(OUT, name))
+                              time.sleep(5)
+                      else:
+                          sys.exit("could not take a consistent copy of " + name)
+                  for entry in sorted(os.listdir(SRC)):
+                      p = os.path.join(SRC, entry)
+                      if entry in dbs or entry.endswith(("-wal", "-shm", ".log")):
+                          continue
+                      if os.path.isdir(p):
+                          shutil.copytree(p, os.path.join(OUT, entry))
+                      else:
+                          shutil.copy(p, os.path.join(OUT, entry))
+                  PY
+              env:
+                - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: data, mountPath: /data, readOnly: true}
+                - {name: plain, mountPath: /plain}
+                - {name: tmp, mountPath: /tmp}
+            - name: encrypt
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  umask 077
+                  rm -f /work/*
+                  f="$ARCHIVE-$(date -u +%Y%m%d-%H%M%S).tar.gz"
+                  tar -C /plain -czf "/tmp/$f" .
+                  tar -tzf "/tmp/$f" > /tmp/list.txt
+                  grep -q "$MUST_CONTAIN" /tmp/list.txt || { echo "the archive does not contain $MUST_CONTAIN"; exit 1; }
+                  echo "archive holds $(wc -l < /tmp/list.txt) entries, $(wc -c < "/tmp/$f") bytes"
+                  openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in "/tmp/$f" -out "/work/$f.cms" /cert/cert.pem
+                  rm -rf "/tmp/$f" /plain/*
+                  ls -l /work
+              env:
+                - {name: ARCHIVE, value: uptime-kuma-data}
+                - {name: MUST_CONTAIN, value: kuma.db}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: plain, mountPath: /plain}
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+                - {name: tmp, mountPath: /tmp}
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  n=0
+                  for f in *.cms; do
+                    [ -s "$f" ] || { echo "$f is empty"; exit 1; }
+                    aws s3 cp --only-show-errors "$f" "s3://joysontech-rmm-db-offsite-061051257340/$PREFIX/$f"
+                    echo "uploaded $f ($(wc -c < "$f") bytes)"
+                    n=$((n+1))
+                  done
+                  [ "$n" -gt 0 ] || { echo "nothing to upload"; exit 1; }
+              env:
+                - {name: PREFIX, value: pvc/uptime-kuma-data}
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_SECRET_ACCESS_KEY}}}
+                - {name: AWS_REGION, value: eu-west-2}
+                - {name: HOME, value: /tmp}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: cert, configMap: {name: cluster-backup-cert}}
+            - {name: plain, emptyDir: {sizeLimit: 2Gi}}
+            - {name: work, emptyDir: {sizeLimit: 2Gi}}
+            - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
+            - {name: data, persistentVolumeClaim: {claimName: uptime-kuma-data, readOnly: true}}

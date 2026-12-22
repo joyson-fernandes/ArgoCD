@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cluster-backup-cert, namespace: outpost, labels: {app: cluster-backup, team: platform, env: production}}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cluster-backup-aws
+  namespace: outpost
+spec:
+  encryptedData:
+    AWS_ACCESS_KEY_ID: AgBsHzoxBkvYmB7Pm2J7d6ut8x8HJYT2OqELcAgvKe5XZ/njU/TULlGa+Vg+qQA25zQ3QiGHn699xUlOmw1ITY/55fB6yVCe+NovSARbAMgHsCg6C6vIid4cgUuT1AgjTG1CC6FoG0yHoZ+9lNFUA9kg8XNFb2UFZGjPXSbc7drp+R/PKBwbCevs+gfVks4iVgrZghQJV5Qs77Pd0yL4gCqWv6lyLON3m5wF4qx8b83Ln+Twtu5dI3n1ZEBMC1ltwKsmaRtZ9kTQPBzW1e0XI8D5ut/ithP64WsQbL6SFGIi3LnNl9b4WQvetL2/mowakjila5JpKRvSurZTvYmt+ybaqWLUFoUQCHLLREJMT5eZx29g3Uko5eDXm3ywpFCWR7rgEJNdryigoHnsmlx2mtagbklJhehwOA4iatwHT6GFmrak2Lo2AFkQg/5i/ZDVkbJTvfIBpXkXbnKL4sOWKr0+VhOgsAWzaEt0fRiJoVYsuprYyAB9xyt5+/emj9mxvRoUwDVw8psw9r4+XcJfvTDAmvxSRk5mTgAcdDTlOS5MZ6cAlElzIALw5woItECML0bb+yt+ohi25/hLzQYBNBv4l2aRTyTQ2qtnO2TjLqT+U14bwlO75hdysVwkUqbPoPPg2oeElWoYHUOqKoF7F4RXcKmMKEWE8efGJc4tdtbP/koHW6z7/yVqQcYSyf1z9WhV2nFuKWwwVemattLFQQ6z2Z4mgQ==
+    AWS_SECRET_ACCESS_KEY: AgCEHFGMVSIzDxXmAbs7itVeMEC2Ff8RZSO3Vc0RR7M+r+KTsWh78boZBv6AcIlj0i8MN9sRiikd8SNy6xr/Ac5xGT698ku1a8KUpsW5xXNnckmkVd99qgVolAB1vzojBX9cAW6yK7N7vA7SzMmPKe9TC7wbL7zd10TibT1C6HS0CEMi0m7XrIIRDF6nlEAzZrmeoAcr8titmCnjLezddHPiSIOLmzXtL6LalFVJyvtvbZHFGAJNbJ31SZ8uwBwkseQP8sPX8JeVEjEG12vWHbUkMcyVJhpvhNfVW8tpRMvugDkdYvWku6R2E52t4pBcP4lCiO1vDe+V0tiTKKaAzEWpbKbVKcnfu3P6k2DX73EgG+aSLuGA1YCVYRIubi30sMQ/PHt77k6l1NZzcTw7kZGM71aymDf9fyC6YLBxXwdBoHYUxtbSQfBWYGv3cFOC9f3r4kfzfYsjW+/B9Uo3Q2DN0Xc1FghxEhEd+KWrOUPi9xplr0P9Kxk+YeVvu6pTjWCFket69bO/MLDRnkdbfn85Z22G8/6K0GoZesGORLSePIRMEG+2IBOTqsC59D3WZDkYbycIXG/2FA8PP4g1ePVlUtU31B2KxCVTGm1BXzX3zWS+lOT9/NL2D1nLUP/6x1nausvA/BndXsRgnBotNNvPcat3ivWgWDhfgIP80HSY87rGgdMk+1Gylj1sF44HsbueoRoeLcvTPmJlLQe4Kb4tNa2N1MV1CRoGnPd3A5Agw72hClgg8xli
+  template:
+    metadata:
+      name: cluster-backup-aws
+      namespace: outpost
+    type: Opaque
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: outpost-db-offsite-backup
+  namespace: outpost
+  labels: {app: cluster-backup, team: platform, env: production}
+spec:
+  schedule: "20 3 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: cluster-backup, team: platform, env: production}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  umask 077
+                  cd /work
+                  rm -f ./*
+                  ts=$(date -u +%Y%m%d-%H%M%S)
+                  dump_db() {  # label user password database minimum-objects
+                    f="/plain/$1.dump"
+                    PGPASSWORD="$3" pg_dump -h "$HOST" -U "$2" -Fc "$4" > "$f"
+                    [ -s "$f" ] || { echo "$1: the dump is empty"; exit 1; }
+                    n=$(pg_restore --list "$f" | grep -vc '^;' || true)
+                    [ "$n" -ge "$5" ] || { echo "$1: the dump lists only $n objects (expected at least $5)"; exit 1; }
+                    openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in "$f" -out "/work/$1-$ts.dump.cms" /cert/cert.pem
+                    rm -f "$f"
+                    echo "$1: $n objects, $(wc -c < "/work/$1-$ts.dump.cms") bytes encrypted"
+                  }
+                  dump_db outpost "$DB_USER" "$DB_PASSWORD" "$DB_NAME" 20
+              env:
+                - {name: HOST, value: outpost-db-rw.outpost.svc}
+                - {name: DB_USER, valueFrom: {secretKeyRef: {name: outpost-db-app, key: username}}}
+                - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: outpost-db-app, key: password}}}
+                - {name: DB_NAME, valueFrom: {secretKeyRef: {name: outpost-db-app, key: dbname}}}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: plain, mountPath: /plain}
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+                - {name: tmp, mountPath: /tmp}
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  n=0
+                  for f in *.cms; do
+                    [ -s "$f" ] || { echo "$f is empty"; exit 1; }
+                    aws s3 cp --only-show-errors "$f" "s3://joysontech-rmm-db-offsite-061051257340/$PREFIX/$f"
+                    echo "uploaded $f ($(wc -c < "$f") bytes)"
+                    n=$((n+1))
+                  done
+                  [ "$n" -gt 0 ] || { echo "nothing to upload"; exit 1; }
+              env:
+                - {name: PREFIX, value: pg/outpost-db}
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_SECRET_ACCESS_KEY}}}
+                - {name: AWS_REGION, value: eu-west-2}
+                - {name: HOME, value: /tmp}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: cert, configMap: {name: cluster-backup-cert}}
+            - {name: plain, emptyDir: {sizeLimit: 2Gi}}
+            - {name: work, emptyDir: {sizeLimit: 2Gi}}
+            - {name: tmp, emptyDir: {sizeLimit: 512Mi}}

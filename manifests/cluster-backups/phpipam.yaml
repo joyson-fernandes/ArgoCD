@@ -1,0 +1,156 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cluster-backup-cert, namespace: phpipam, labels: {app: cluster-backup, team: platform, env: production}}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cluster-backup-aws
+  namespace: phpipam
+spec:
+  encryptedData:
+    AWS_ACCESS_KEY_ID: AgBPJtC8G1flvvgHrBASHsqB9AaDN4AgJpxKlH0XESvUrhd1bbdzYpKtCSRsLEU4k7HU10VAnuOx9U3iW2hfhzVunF9lqACacKRsWqq+tz4QWdpRTMV465VwnSToDm36Fi2HVT24l0WVjd57YLDqJIYR2oKnlrRiSs89ZLfU4eqI6BVdJQj//QivdWdnekLGC51wREdpi2796LrTqnQdHp/nCFIPMhxMHrue0iyZARB7IaBhuH6VID6biv+52IXNZ3+D7t9/DRnRYf1f7BbzHPbcLwJbhL/pXvqZxdCbkVvnFpuCEaPh6NXnDS+qPTNSx0ijIxaGEYq7F1GLT8SE7XOcyjE3fr9w5LI7b5pxktCEzgr6dywjMKcgrmzPuAe1V3REuM4WH4Jqfy+4HGp5EYyjWP6hWCKkSZD6d/zARnyaNH49vCg0PAfDjBY+TZJ7APEcn5tkNP5Bz2HtuVyGiH5wZ9plomwzYkqQ6hXa3URos7sh6vtfazJcJSX12vDCDtKzcJRjHbFFIo/+RFgpz0pycYQfH7Ur3SjrG7pk65V8KUVBg8iJUWzaJa8rrg527k5fjhHGU5vAac6WY02oNRzFdFOrFjMFCXyNci3QdiNRCrq0krN7dvo4NhNe3ygJ+Hz0hYMn25rP85GnA1xBXPYJHqdVYOadV0cfia8Ln8ycSxNmFnFLFvFUx+kBBsJRdt9p/d0AWrTWdypBQY+gWQY8L591Nw==
+    AWS_SECRET_ACCESS_KEY: AgCLY1MRlgSlzEwVvIGuRvQBAIpfIMV6z6aRtbqcj0TJu90xX6fmjeL6yqGiI0CJnB0dMZJojHwQOKz6MZQA0YmSLA0+12CrePncd0hIs4xEp8IKMVddl4sJaGxB7W6vkM1ZBVYVdaA9shCVu4gQrWt0EMJ7l+RkyWa72tc8KlMwbZBLXs/968NEE24FmBgG1CvCnuQtwh9+nvmkItR36FjhLyg64efq0HJUWs/SNDYrGdp6JKS4KJzXkLKVz73LWxXLCP3TeR6gkpCuRZ35RPXJaaM0mGFIzo+6ueKIYBeIhqSmI9Jolfl+l6/A4wp2vUvXfpkL8U0gpsc/f5fsoSf6HMDGgUIEkq5Qdzlnn02zYm7+7GGD7CDV8YAntbg5ehHREGcKvlxFVEe/jbUUIQQSQE5VOIkTL8QUxIvwF+dFokY5s2VkdliFp0CmR/qv9JYbo56WcepZFB20nfUwLoIaXcrtKTL6flLGz9mD2o2/2XWd2OKSm8/jnTVcCbNB2ILL2afi2ezswFT1rR1ZqeKLP1Q71lSly6XX13d+wKYbl4xTjRZ5frjXei6J6mvLnSbiXdyuMiFRvV8IBiek/SGTTE1X6buoxZtmSYaEq81pdvSjpH6D0qhhq0MMjvFkwaAFxnSloD9ieKKXGPmhz9QlsNie7j+wxrqkNuryQo0GyaAdYQOiFogKTlVbD66hd8bc3Oxlm5Bhh0KFfEwnpMSErV4H/azqn/jFltxiOlq0JFpvAEv3S1qS
+  template:
+    metadata:
+      name: cluster-backup-aws
+      namespace: phpipam
+    type: Opaque
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: phpipam-db-offsite-backup
+  namespace: phpipam
+  labels: {app: cluster-backup, team: platform, env: production}
+spec:
+  schedule: "35 3 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: cluster-backup, team: platform, env: production}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: dump
+              image: mariadb:11
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  umask 077
+                  f=/plain/phpipam-db.sql
+                  mariadb-dump -h phpipam-db -u root --single-transaction --routines --events --triggers --all-databases > "$f"
+                  [ -s "$f" ] || { echo "the dump is empty"; exit 1; }
+                  tail -n 3 "$f" | grep -q "Dump completed" || { echo "the dump does not end with 'Dump completed'"; exit 1; }
+                  n=$(grep -c '^CREATE TABLE' "$f" || true)
+                  [ "$n" -ge 10 ] || { echo "the dump holds only $n tables"; exit 1; }
+                  echo "dump ok: $n tables, $(wc -c < "$f") bytes"
+              env:
+                - {name: MYSQL_PWD, valueFrom: {secretKeyRef: {name: phpipam-db, key: MYSQL_ROOT_PASSWORD}}}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: plain, mountPath: /plain}
+                - {name: tmp, mountPath: /tmp}
+            - name: encrypt
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  umask 077
+                  rm -f /work/*
+                  f=/plain/phpipam-db.sql
+                  out="/work/phpipam-db-$(date -u +%Y%m%d-%H%M%S).sql.gz.cms"
+                  gzip -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$out" /cert/cert.pem
+                  rm -f "$f"
+                  ls -l /work
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: plain, mountPath: /plain}
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+                - {name: tmp, mountPath: /tmp}
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  n=0
+                  for f in *.cms; do
+                    [ -s "$f" ] || { echo "$f is empty"; exit 1; }
+                    aws s3 cp --only-show-errors "$f" "s3://joysontech-rmm-db-offsite-061051257340/$PREFIX/$f"
+                    echo "uploaded $f ($(wc -c < "$f") bytes)"
+                    n=$((n+1))
+                  done
+                  [ "$n" -gt 0 ] || { echo "nothing to upload"; exit 1; }
+              env:
+                - {name: PREFIX, value: pvc/phpipam-db}
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_SECRET_ACCESS_KEY}}}
+                - {name: AWS_REGION, value: eu-west-2}
+                - {name: HOME, value: /tmp}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: cert, configMap: {name: cluster-backup-cert}}
+            - {name: plain, emptyDir: {sizeLimit: 2Gi}}
+            - {name: work, emptyDir: {sizeLimit: 2Gi}}
+            - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
