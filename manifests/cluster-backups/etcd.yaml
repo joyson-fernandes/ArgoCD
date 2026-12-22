@@ -1,0 +1,185 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: etcd-backup
+  labels: {app: cluster-backup, team: platform, env: production, pod-security.kubernetes.io/enforce: privileged}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cluster-backup-cert, namespace: etcd-backup, labels: {app: cluster-backup, team: platform, env: production}}
+data:
+  cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIE/DCCAuSgAwIBAgIUQevSbkrYkxp3fNsDaF50vpoT+9QwDQYJKoZIhvcNAQEL
+    BQAwHjEcMBoGA1UEAwwTYmFja3N0YWdlLWRiLWJhY2t1cDAeFw0yNjEyMTYwOTMy
+    MTlaFw0zNjEyMTMwOTMyMTlaMB4xHDAaBgNVBAMME2JhY2tzdGFnZS1kYi1iYWNr
+    dXAwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDE8iYiZOTMOvLzmJxX
+    GvCVo3spqCiTu6kR8fyykJThzPGu5mpFWZEBb+EYR9YA8t3CykN9C5WJJ3uzLDml
+    blV/dDD1mvP8nTjMUrlVT16pPMmuOY65JzMj1SXdzacmdOicgdTIfT6rLBnHvhn8
+    qL0dBsC7m5rkTCMpt6T/YQz5w47DKhZ5GKOvJgM3knhZJ9vE/UiWy6u5wVTt3rAX
+    Siv7zzq1qzdURVuUUoJm6b2cQULr5pEMlpe9UfkuaFX9pulWaWMbWACv19AhaNkL
+    6AVuEJo3WemAkIYEddO4Edrh49CujvQ283cPjoqNzD5l7Cp/6muBXAbaL4B/c08c
+    R8Bt5v4lTy6SVvFLN8t1YaBubU10YbeRLFuS7wWdurVDV2JNB0tKajnrHF+G7ZHD
+    1bfZa98uqP9pDWnqmR3DfuDieeg6SxZsMhClJ232qdauLWOvpZxPaHJqHbXw6hHO
+    crVFU19oVntYL5lUufrz/dgkYq1uT16YlcCPmrOJTK+wtsJp2pDnisnJd/a09CIq
+    gaM6zD9C7KVl50dT/xwd4eMJz3b3bzLXm0eNxjUjFSAxWl7BcNWPgvTNpAyAkMZQ
+    0Xt1mW7KkNXRLNRKNmJFLI/cPgF7kSIQfi3zFSgfB72SYllGBUJFLghwDgJcyZCx
+    garmn06h8Y9HNV9b8npba7ZdsQIDAQABozIwMDAdBgNVHQ4EFgQUHw0mn1O9Us1t
+    Xa7OrnUwBF2ue4AwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEA
+    S2K8VYvjyYrMgoBEiCY1/pekq/1w6nbr9w/4znYd3VQYuuLH62ydjoGrz68lW30n
+    kJuujyLCPaRSy76cSfKJakNCejEgQF6611eaCKDxsUPkzBT/3Pj3VxQpy/tqmjIK
+    LdyCAeC2Yuz4r1W0WM625VCuz8KVgvzYeFLTWT7B+fDj/KoajFvN+Wy1uSY6Lpge
+    sEMptuXLyaCvDB1G86E252mLzF4CDKGsdYZQ3dtrbM9lMMtirhejZ4EwAkudeNDO
+    Vdz89jNg1EP8QVGAO/Jjs2prLWAjnHfvDc3ceLc3la/ZUfMLcqJxIgxsgZ5kUTYO
+    mJjdzyM2Yvo9cxs+l3+1cC7/3zRgFIpkQSnx9wvte80bWCmw1hH2Nnz8aREQvyAP
+    mMpeUe7jCcjY3FfYxh026HJzSnT7/68m5yi5tZBa0TRWz35zo6gUpjmdBCupzFev
+    NjFc5kWPU09SG/KhxNvNv6XyIkfI0boJTSPtZ1xYE79OQELcFC3qEEquSmbgeit2
+    3EiUAzPMAYfgXX2+P1CdxsMazvl4dxV293p7ItvUn3DlDcU+tvY/R/81y4EB5Vgr
+    ZjP6HaA8H4fHeH8DWDSgg17AwliarFUp1Eip1WNRXKLitPFGeZBFWlkm8sdafI4o
+    knX48/lRzpXFvMZtgDEjuDr6w9P0izOeKMSH6X1pWl8=
+    -----END CERTIFICATE-----
+---
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cluster-backup-aws
+  namespace: etcd-backup
+spec:
+  encryptedData:
+    AWS_ACCESS_KEY_ID: AgB4Lei81sBeWChpJ1IJvINB6A90hiD5d1gcPsmw5abEboMJCkShit35AwzMMxMxwfH4KgMnIRVJjg1QQxCt8rhnuys6m3qpmZ9uSqo+r9L+VNscqPzq8t+UBCaMX7jcXyzR/VeRkXAbh+XElKPBQi0d5hj2NVqURfHkVcRi3/eWQRdczfGLnenaHCGCMlVfS1ahcoiT0tDpInd0d/X085sHV8yCM9hXnIKEgHSjzbkCDnTUh8ZmhwNGL0QTuscmfUUKcCmfXoZP7DQQOExPsMCRaTCoMRw69cAHcSzzqC4LF+q3gdJDV4vlvqSxnHsTPLaRI5OOPpMuGs4Wz3ahvO9Im8TY7TA/edHRapN10juzSt41M1FwpwlHMopG5dAJ3VM+RrpuXRPO03VNGbIcbtWJ87aEHVIXq5y8XoEANUlcNjJ45dypsrWrsYp4QVvjAYa6cBdpPdRKPGwdj0mtViFfKBDQ7Ym4d7FnH7wW8AWTp6cM+cBsWndhB+ZPpl/otKc3PEhHqrDZG/bCHTB6TuaGt+wJjrHM16XVdz2AMB7mVsSb0L8lAg2FphG55rnLJz4wIRbmZ73zzaKDeBg1mT0x1oMKpoCBuxKJfkqcBfTT8r+4fb28OqnF9MxW/rmxOGdj9dmH+MZV473JntTOMPFUr/t/SQNvlI6T+5h6s1B9SBHHfBwhUUaKRiwoNCCDagkcDpYwRay+qqHdA0JNHwepN55M+Q==
+    AWS_SECRET_ACCESS_KEY: AgBhGJPOziu+NPVjSvm5rmiV6OItzRpfuNfBq0Lz8lfh/D6PBIjLo3VP8vAFT7oee/Xsop6HqMam10Q+q2jc90LvbDkBhy3Sw9GXoMvTx2ocuvJV9LLuhHq1qcBLzXeFk3HCgY5ONS0EcGQoXPWZasQTwAnPfu/LHVd/ngEHrVnY3L8stomD3Fklde4gPQkPCpDHAnIQ2G0W2Qh3RSUE/v+CaSpEAlBs88N25WGPoSHDlB1YhLOBC7P8QupnGsRpDPlL6RWcz42ssg5jIX807JY/sTuFDU62vY+jKgOy4I+R37xPOYHEwH4loIpvtqLhgiLygjN6wxNaf28rhndLmUuunpySHbEt0MwqYFYijgao5uC5UAOTB05/vNZTJNHhvHKCYzUEGCbFS3gD6B4SLUrAy3fm6+xoFcQWXUSWvF2KzmYb5SM/AVKTQGraFLnStBd3bUvDvpps9ilmd2r8GdzxgYYtMQ16JE0HPg6rSGpPZixFM9coY3urk7/9k3+qHsehOsKUkhaqtkD9uPmk7LhMFQv70EmQ8RVUXSwPbzpxGv2xpZzfFTl6VVrK/QQD8v+oRZUf2vP6JrOvSLdnOYfPnt4LEPW6JM8zeDkGd0ktm9VfX5Wwr+TC6VpS89+rhsjGyNXJlKw/0Dz6QRf9zPwvTSwD9/SQ4Pmj2ZWF8vzalAlkM1u9b68b53+EAJsZIsmSBau/BAWXqWDnxHKgm/M0GSn1pvQyv6YZFofXoVoBvg7B30G6YRHR
+  template:
+    metadata:
+      name: cluster-backup-aws
+      namespace: etcd-backup
+    type: Opaque
+---
+# Nightly etcd snapshot, encrypted and copied offsite. Needs the etcd client certificate on a control-plane node
+# (hostPath, read-only), so this namespace is privileged and holds nothing else. The two root steps drop every
+# capability: root only reads the root-owned 0600 key as its owner.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-offsite-backup
+  namespace: etcd-backup
+  labels: {app: cluster-backup, team: platform, env: production}
+spec:
+  schedule: "45 3 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: cluster-backup, team: platform, env: production}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - {key: kubernetes.io/hostname, operator: In, values: [prod-k8s-m01]}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: snapshot
+              image: registry.k8s.io/etcd:3.6.8-0
+              command: ["etcdctl"]
+              args:
+                - --endpoints=https://127.0.0.1:2379
+                - --cacert=/pki/ca.crt
+                - --cert=/pki/healthcheck-client.crt
+                - --key=/pki/healthcheck-client.key
+                - snapshot
+                - save
+                - /work/etcd.db
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, runAsUser: 0, runAsGroup: 0, runAsNonRoot: false}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: pki, mountPath: /pki, readOnly: true}
+                - {name: work, mountPath: /work}
+            - name: verify
+              image: registry.k8s.io/etcd:3.6.8-0
+              command: ["etcdutl"]
+              args: ["snapshot", "status", "/work/etcd.db", "-w", "table"]
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, runAsUser: 0, runAsGroup: 0, runAsNonRoot: false}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work}
+            - name: encrypt
+              image: ghcr.io/cloudnative-pg/postgresql:16.4
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  umask 077
+                  f=/work/etcd.db
+                  [ -s "$f" ] || { echo "the snapshot is empty"; exit 1; }
+                  size=$(wc -c < "$f")
+                  [ "$size" -gt 1048576 ] || { echo "the snapshot is only $size bytes"; exit 1; }
+                  out="/work/etcd-$(date -u +%Y%m%d-%H%M%S).db.cms"
+                  openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in "$f" -out "$out" /cert/cert.pem
+                  chmod 644 "$out"
+                  rm -f "$f"
+                  ls -l /work
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, runAsUser: 0, runAsGroup: 0, runAsNonRoot: false}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: cert, mountPath: /cert, readOnly: true}
+                - {name: work, mountPath: /work}
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.1
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  cd /work
+                  n=0
+                  for f in *.cms; do
+                    [ -s "$f" ] || { echo "$f is empty"; exit 1; }
+                    aws s3 cp --only-show-errors "$f" "s3://joysontech-rmm-db-offsite-061051257340/$PREFIX/$f"
+                    echo "uploaded $f ($(wc -c < "$f") bytes)"
+                    n=$((n+1))
+                  done
+                  [ "$n" -gt 0 ] || { echo "nothing to upload"; exit 1; }
+              env:
+                - {name: PREFIX, value: etcd}
+                - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_ACCESS_KEY_ID}}}
+                - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: cluster-backup-aws, key: AWS_SECRET_ACCESS_KEY}}}
+                - {name: AWS_REGION, value: eu-west-2}
+                - {name: HOME, value: /tmp}
+              securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - {name: pki, hostPath: {path: /etc/kubernetes/pki/etcd, type: Directory}}
+            - {name: cert, configMap: {name: cluster-backup-cert}}
+            - {name: work, emptyDir: {sizeLimit: 2Gi}}
+            - {name: tmp, emptyDir: {sizeLimit: 128Mi}}

@@ -1,0 +1,24 @@
+# Offsite backups for the cluster itself: etcd snapshots, Postgres dumps (outpost, shared-postgres) and the PVCs that
+# hold state (phpipam MySQL, uptime-kuma, practiceexams-access). Encrypted before upload, see
+# docs/runbooks/cluster-restore.md. The resources live in several namespaces, so no destination namespace is set.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cluster-backups
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/joyson-fernandes/ArgoCD.git
+    targetRevision: main
+    path: manifests/cluster-backups
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
