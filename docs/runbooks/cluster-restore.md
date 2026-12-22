@@ -28,6 +28,9 @@ Postgres roles are not dumped (no superuser access): CNPG recreates them from th
 Each job checks its own plaintext before encrypting and fails if it is empty or invalid (`etcdutl snapshot status`,
 `pg_restore --list`, `tar -tzf`, SQLite `integrity_check`, the `-- Dump completed` line for MariaDB).
 
+Status of these steps: the backup side was run and checked (see below); the restore steps below have not been rehearsed end to end,
+because the private key is offline. Rehearse once with the key before relying on them.
+
 ## Decrypt any object
 
 ```
