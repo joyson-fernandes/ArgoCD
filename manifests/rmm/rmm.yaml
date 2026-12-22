@@ -200,7 +200,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: ghcr.io/joyson-fernandes/rmm-server:3c31689
+          image: ghcr.io/joyson-fernandes/rmm-server:25232da
           args: ["migrate"]
           env:
             # Direct connection: migrations queue on an advisory lock.
@@ -295,7 +295,7 @@ spec:
             - {name: player, mountPath: /player}
       containers:
         - name: rmm-server
-          image: ghcr.io/joyson-fernandes/rmm-server:3c31689
+          image: ghcr.io/joyson-fernandes/rmm-server:25232da
           ports:
             - containerPort: 8080
               name: http
@@ -702,7 +702,7 @@ spec:
         # ansible-core, git and openssh-client need a writable root filesystem
         # for their own scratch files, unlike every other container here.
         - name: rmm-iac-runner
-          image: ghcr.io/joyson-fernandes/rmm-iac-runner:3c31689
+          image: ghcr.io/joyson-fernandes/rmm-iac-runner:25232da
           env:
             - name: RMM_IAC_RUNNER_ADDR
               value: "0.0.0.0:8099"
@@ -786,7 +786,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rmm-cloud-checks
-          image: ghcr.io/joyson-fernandes/rmm-iac-runner:3c31689
+          image: ghcr.io/joyson-fernandes/rmm-iac-runner:25232da
           env:
             - name: RMM_RUNNER_MODE
               value: "checks"
@@ -880,7 +880,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rmm-agent-runner
-          image: ghcr.io/joyson-fernandes/rmm-agent-runner:3c31689
+          image: ghcr.io/joyson-fernandes/rmm-agent-runner:25232da
           ports:
             - containerPort: 8098
               name: runner
