@@ -18,7 +18,7 @@ metadata:
     team: personal
     env: production
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: portfolio-app
@@ -29,6 +29,15 @@ spec:
         team: personal
         env: production
     spec:
+      # Two copies on different nodes, so one frozen or restarting node
+      # (for example during the nightly VM backup) does not take the site down.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: portfolio-app
+              topologyKey: kubernetes.io/hostname
       containers:
         - name: portfolio-app
           image: ghcr.io/joyson-fernandes/portfolio-website:13faa13
@@ -72,6 +81,17 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
 
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: portfolio-app
+  namespace: portfolio
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: portfolio-app
 ---
 apiVersion: v1
 kind: Service

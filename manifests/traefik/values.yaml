@@ -73,3 +73,27 @@ podSecurityContext:
 # Rolling update
 updateStrategy:
   type: RollingUpdate
+
+# High availability: the two pods never share a node, one is always kept up
+# during drains, and a short freeze of the node (VM backup snapshot) does not
+# get the pod killed: the readiness probe still removes it from traffic at once,
+# the liveness probe only restarts it after about two minutes of no answer.
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik-traefik
+        topologyKey: kubernetes.io/hostname
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+livenessProbe:
+  failureThreshold: 12
+  initialDelaySeconds: 2
+  periodSeconds: 10
+  successThreshold: 1
+  timeoutSeconds: 5
