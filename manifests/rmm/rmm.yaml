@@ -305,6 +305,14 @@ spec:
             - containerPort: 8097
               name: agent-api
           env:
+            # --- tracing (spans go to the monitoring collector, then Tempo) ----
+            # Every request is kept on this deployment (parent-based, always on).
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.monitoring.svc.cluster.local:4318
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: deployment.environment.name=production
+            - name: OTEL_TRACES_SAMPLER
+              value: parentbased_always_on
             # --- cluster mode -------------------------------------------------
             - name: RMM_CLUSTER
               value: "true"
