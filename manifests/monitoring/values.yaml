@@ -133,3 +133,9 @@ alertmanager:
             text: '{{ if eq .Status "firing" }}{{ range .Alerts }}{{ .Annotations.description }}{{ "\n" }}{{ end }}{{ else }}This has cleared and is back to normal. The text of the earlier alert no longer applies.{{ end }}'
     templates:
       - /etc/alertmanager/config/*.tmpl
+
+# /livez asks the API server, so a short control-plane stall (slow etcd disk) failed it and restarted the pod
+# over and over. A restart only throws away its cache: allow two minutes before killing it.
+kube-state-metrics:
+  livenessProbe:
+    failureThreshold: 12
