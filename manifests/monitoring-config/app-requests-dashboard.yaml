@@ -238,6 +238,7 @@ data:
         {
           "id": 5,
           "type": "timeseries",
+          "interval": "5m",
           "title": "Requests per second",
           "description": "Incoming requests, per app.",
           "datasource": {
@@ -291,6 +292,7 @@ data:
         {
           "id": 6,
           "type": "timeseries",
+          "interval": "5m",
           "title": "Error rate",
           "description": "Share of requests that failed.",
           "datasource": {
@@ -344,6 +346,7 @@ data:
         {
           "id": 7,
           "type": "timeseries",
+          "interval": "5m",
           "title": "Response time (95th percentile)",
           "description": "95 of every 100 requests were faster than this.",
           "datasource": {
