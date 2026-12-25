@@ -63,7 +63,9 @@ kind: CronJob
 metadata:
   name: etcd-offsite-backup
   namespace: etcd-backup
-  labels: {app: cluster-backup, team: platform, env: production}
+  annotations:
+    rmm.io/backup-name: "Cluster state (etcd)"
+  labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "45 3 * * *"
   concurrencyPolicy: Forbid

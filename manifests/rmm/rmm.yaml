@@ -1117,7 +1117,10 @@ kind: CronJob
 metadata:
   name: rmm-backup
   namespace: rmm
+  annotations:
+    rmm.io/backup-name: "RMM databases (NAS)"
   labels:
+    rmm.io/backup: "true"
     app: rmm-backup
     team: platform
     env: production

@@ -1,0 +1,17 @@
+# Velero's own metrics (backup counts and last successful run), so backup alert rules can cover Velero schedules.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: velero
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [velero]
+  selector:
+    matchLabels:
+      deploy: velero
+  podMetricsEndpoints:
+    - portNumber: 8085
+      path: /metrics

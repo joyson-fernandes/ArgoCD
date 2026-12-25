@@ -54,7 +54,9 @@ kind: CronJob
 metadata:
   name: uptime-kuma-offsite-backup
   namespace: uptime-kuma
-  labels: {app: cluster-backup, team: platform, env: production}
+  annotations:
+    rmm.io/backup-name: "Uptime Kuma data"
+  labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "40 3 * * *"
   concurrencyPolicy: Forbid

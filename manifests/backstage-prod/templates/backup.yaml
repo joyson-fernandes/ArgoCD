@@ -45,7 +45,9 @@ kind: CronJob
 metadata:
   name: backstage-backup
   namespace: backstage-prod
-  labels: {app: backstage, team: platform, env: production}
+  annotations:
+    rmm.io/backup-name: "Backstage database"
+  labels: {rmm.io/backup: "true", app: backstage, team: platform, env: production}
 spec:
   schedule: "45 2 * * *"
   concurrencyPolicy: Forbid

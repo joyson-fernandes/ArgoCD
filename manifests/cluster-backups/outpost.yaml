@@ -54,7 +54,9 @@ kind: CronJob
 metadata:
   name: outpost-db-offsite-backup
   namespace: outpost
-  labels: {app: cluster-backup, team: platform, env: production}
+  annotations:
+    rmm.io/backup-name: "Outpost database"
+  labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "20 3 * * *"
   concurrencyPolicy: Forbid

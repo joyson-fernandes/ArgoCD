@@ -80,7 +80,9 @@ kind: CronJob
 metadata:
   name: key-backup
   namespace: key-backup
-  labels: {app: key-backup, team: platform, env: production}
+  annotations:
+    rmm.io/backup-name: "RMM keys and secrets"
+  labels: {rmm.io/backup: "true", app: key-backup, team: platform, env: production}
 spec:
   schedule: "30 3 * * *"
   concurrencyPolicy: Forbid
