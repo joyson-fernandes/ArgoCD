@@ -1,4 +1,4 @@
-# Offsite backup CronJobs: alert (to Slack) when one has not succeeded for 30 hours, has never succeeded, or has a failed Job.
+# Offsite backup CronJobs: alert (to Slack) when one has not succeeded for 30 hours, has never succeeded, or has a Job that failed for good.
 # Covers the older offsite jobs (rmm-offsite-backup, backstage-backup, key-backup) and the cluster-backups app
 # (etcd, outpost-db, shared-postgres, phpipam-db, uptime-kuma, practiceexams-access).
 apiVersion: monitoring.coreos.com/v1
@@ -28,12 +28,13 @@ spec:
             summary: "Offsite backup {{ $labels.cronjob }} has not succeeded in 30 hours"
             description: "CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} has no successful run in the last 30 hours. Check its last Job: `kubectl -n {{ $labels.namespace }} get jobs` and the logs of the failing init container."
         - alert: OffsiteBackupJobFailed
+          # The Job condition, not the failed-pod count: a failed attempt that a retry recovers does not alert.
           expr: |
-            kube_job_status_failed{namespace=~"rmm|backstage-prod|key-backup|etcd-backup|outpost|shared-postgres|phpipam|uptime-kuma|practiceexams-access", job_name=~"(rmm-offsite-backup|backstage-backup|key-backup|etcd-offsite-backup|outpost-db-offsite-backup|shared-postgres-offsite-backup|phpipam-db-offsite-backup|uptime-kuma-offsite-backup|practiceexams-access-offsite-backup)-.+"} > 0
+            kube_job_failed{condition="true", namespace=~"rmm|backstage-prod|key-backup|etcd-backup|outpost|shared-postgres|phpipam|uptime-kuma|practiceexams-access", job_name=~"(rmm-offsite-backup|backstage-backup|key-backup|etcd-offsite-backup|outpost-db-offsite-backup|shared-postgres-offsite-backup|phpipam-db-offsite-backup|uptime-kuma-offsite-backup|practiceexams-access-offsite-backup)-.+"} > 0
           for: 5m
           labels:
             severity: warning
             notify: slack
           annotations:
             summary: "Offsite backup Job {{ $labels.job_name }} failed"
-            description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed. It stays listed until the CronJob's failed-job history rotates, even after a later run succeeds; OffsiteBackupStale is the check that the backups are current."
+            description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed after its retries. It stays listed until the CronJob's failed-job history rotates, even after a later run succeeds; OffsiteBackupStale is the check that the backups are current."
