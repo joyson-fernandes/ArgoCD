@@ -38,3 +38,25 @@ spec:
           annotations:
             summary: "Offsite backup Job {{ $labels.job_name }} failed"
             description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed after its retries. It stays listed until the CronJob's failed-job history rotates, even after a later run succeeds; OffsiteBackupStale is the check that the backups are current."
+        - alert: BackupFailed_rmm_critical
+          expr: |
+            increase(velero_backup_failure_total{schedule="rmm-critical"}[1h]) + increase(velero_backup_partial_failure_total{schedule="rmm-critical"}[1h]) > 0
+          for: 5m
+          labels:
+            severity: warning
+            notify: slack
+            rmm_backup: velero/rmm-critical
+          annotations:
+            summary: "Backup rmm-critical failed"
+        - alert: BackupStale_rmm_critical
+          # A schedule that never succeeded has no success time, so its absence is checked as well.
+          expr: |
+            time() - velero_backup_last_successful_timestamp{namespace="velero", schedule="rmm-critical"} > 30 * 3600
+              or absent_over_time(velero_backup_last_successful_timestamp{namespace="velero", schedule="rmm-critical"}[30h])
+          for: 15m
+          labels:
+            severity: warning
+            notify: slack
+            rmm_backup: velero/rmm-critical
+          annotations:
+            summary: "Backup rmm-critical has not succeeded in 30 hours"
