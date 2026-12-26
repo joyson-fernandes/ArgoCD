@@ -56,6 +56,7 @@ metadata:
   namespace: outpost
   annotations:
     rmm.io/backup-name: "Outpost database"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/pg/outpost-db/"
   labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "20 3 * * *"

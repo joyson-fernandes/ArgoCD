@@ -56,6 +56,7 @@ metadata:
   namespace: phpipam
   annotations:
     rmm.io/backup-name: "phpIPAM database"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/pvc/phpipam-db/"
   labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "35 3 * * *"

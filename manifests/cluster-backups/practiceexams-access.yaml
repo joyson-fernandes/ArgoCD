@@ -56,6 +56,7 @@ metadata:
   namespace: practiceexams-access
   annotations:
     rmm.io/backup-name: "Practice exams access data"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/pvc/practiceexams-access-data/"
   labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "42 3 * * *"

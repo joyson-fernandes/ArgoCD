@@ -49,6 +49,7 @@ metadata:
   namespace: rmm
   annotations:
     rmm.io/backup-name: "RMM databases"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/rmm/rmm-backup-"
   labels: {rmm.io/backup: "true", app: rmm-db-offsite, team: platform, env: production}
 spec:
   schedule: "15 3 * * *"

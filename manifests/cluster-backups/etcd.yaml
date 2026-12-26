@@ -65,6 +65,7 @@ metadata:
   namespace: etcd-backup
   annotations:
     rmm.io/backup-name: "Cluster state (etcd)"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/etcd/"
   labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "45 3 * * *"

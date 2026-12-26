@@ -56,6 +56,7 @@ metadata:
   namespace: uptime-kuma
   annotations:
     rmm.io/backup-name: "Uptime Kuma data"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/pvc/uptime-kuma-data/"
   labels: {rmm.io/backup: "true", app: cluster-backup, team: platform, env: production}
 spec:
   schedule: "40 3 * * *"

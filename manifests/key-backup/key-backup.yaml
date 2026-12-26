@@ -82,6 +82,7 @@ metadata:
   namespace: key-backup
   annotations:
     rmm.io/backup-name: "RMM keys and secrets"
+    rmm.io/backup-files: "s3://joysontech-rmm-db-offsite-061051257340/rmm/rmm-keys-"
   labels: {rmm.io/backup: "true", app: key-backup, team: platform, env: production}
 spec:
   schedule: "30 3 * * *"
