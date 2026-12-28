@@ -113,6 +113,7 @@ spec:
                 # Go race tests, the VMware simulator and fake S3 need more than 2Gi (OOMKilled on 2026-11-15); 6Gi since W02 went to 16GB.
                 # 4Gi runner + 3Gi dind on a ~8Gi node: a test job and an image build can share w02.
                 # 2026-12-21: the server/api shards reach 8Gi and were killed ("runner lost communication"); both runner nodes are 32Gi.
+                # 2026-12-28: after the dashboard work the four server/api shards reached the 12Gi limit together (compile, same time in all four); 16Gi.
                 # CPU limit 2: Go builds use every vCPU they see (load 10 on a 4 vCPU node on 2026-11-18, ESXI01 and ESXI02 at
                 # 97% and 78%); a limit caps one job at two vCPUs and Go 1.25+ sizes GOMAXPROCS from it.
                 resources:
@@ -121,7 +122,7 @@ spec:
                     memory: 6Gi
                   limits:
                     cpu: "2"
-                    memory: 12Gi
+                    memory: 16Gi
                 volumeMounts:
                   - name: work
                     mountPath: /home/runner/_work
