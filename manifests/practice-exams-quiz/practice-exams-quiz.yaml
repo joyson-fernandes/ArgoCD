@@ -40,6 +40,12 @@ spec:
             # Accounts that may open the AIP-C01 and SCS-C03 exams.
             - name: EXAM_OWNER_EMAILS
               value: jf@joysontech.com
+            - name: MOBILE_ENTRA_CLIENT_ID
+              value: 00e7cd4b-9ba5-48ab-9bed-b5e06932002e
+            - name: MOBILE_ALLOWED_TENANTS
+              value: 4b69577b-40de-457a-b9cd-c662286a6d68
+            - name: MOBILE_OWNER_IDS
+              value: 4b69577b-40de-457a-b9cd-c662286a6d68:a4390ede-60c2-458a-a2da-fe4816bc8f4b
           ports:
             - containerPort: 3000
               name: http
@@ -115,6 +121,16 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # Mobile API: authenticated by bearer token in the app, so it skips oauth2-proxy.
+    # Still limited to the internal network by internal-only.
+    - kind: Rule
+      match: Host(`quiz.practiceexams.joysontech.com`) && PathPrefix(`/api/mobile/`)
+      priority: 200
+      middlewares:
+        - name: internal-only
+      services:
+        - name: practice-exams-quiz
+          port: 80
     - kind: Rule
       match: Host(`quiz.practiceexams.joysontech.com`)
       middlewares:
